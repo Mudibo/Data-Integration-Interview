@@ -141,6 +141,16 @@ def get_employee_records(session: Session, kra_pin: str) -> list[PayrollRecord]:
     return list(session.scalars(stmt))
 
 
+def get_payroll_records_for_run(session: Session, run_id: str) -> list[PayrollRecord]:
+    """Fetch payroll records for a run in their original insertion order."""
+    stmt = (
+        select(PayrollRecord)
+        .where(PayrollRecord.run_id == run_id)
+        .order_by(PayrollRecord.id.asc())
+    )
+    return list(session.scalars(stmt))
+
+
 def create_gateway_batch(
     session: Session,
     *,
