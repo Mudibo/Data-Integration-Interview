@@ -1,0 +1,72 @@
+{
+  "run_id": "f63143b9-d5b2-462f-a7f9-e1bd418c645a",
+  "filename": "payroll_sample.csv",
+  "status": "completed",
+  "rows_read": 64,
+  "rows_loaded": 47,
+  "rows_rejected": 11,
+  "duplicates_dropped": 2,
+  "conflicts": 4,
+  "gateway_batches": [
+    {
+      "batch_index": 0,
+      "status": "submitted",
+      "attempts": 1,
+      "http_status": 200,
+      "idempotency_key": "run-f63143b9-d5b2-462f-a7f9-e1bd418c645a-batch-0",
+      "receipt": "RCPT-00001",
+      "replayed": false,
+      "accepted_count": 10,
+      "rejected_count": 0
+    },
+    {
+      "batch_index": 1,
+      "status": "submitted",
+      "attempts": 1,
+      "http_status": 200,
+      "idempotency_key": "run-f63143b9-d5b2-462f-a7f9-e1bd418c645a-batch-1",
+      "receipt": "RCPT-00002",
+      "replayed": false,
+      "accepted_count": 10,
+      "rejected_count": 0
+    },
+    {
+      "batch_index": 2,
+      "status": "submitted",
+      "attempts": 2,
+      "http_status": 200,
+      "idempotency_key": "run-f63143b9-d5b2-462f-a7f9-e1bd418c645a-batch-2",
+      "receipt": "RCPT-00003",
+      "replayed": false,
+      "accepted_count": 10,
+      "rejected_count": 0
+    },
+    {
+      "batch_index": 3,
+      "status": "submitted",
+      "attempts": 1,
+      "http_status": 200,
+      "idempotency_key": "run-f63143b9-d5b2-462f-a7f9-e1bd418c645a-batch-3",
+      "receipt": "RCPT-00004",
+      "replayed": false,
+      "accepted_count": 10,
+      "rejected_count": 0
+    },
+    {
+      "batch_index": 4,
+      "status": "submitted",
+      "attempts": 2,
+      "http_status": 200,
+      "idempotency_key": "run-f63143b9-d5b2-462f-a7f9-e1bd418c645a-batch-4",
+      "receipt": "RCPT-00005",
+      "replayed": false,
+      "accepted_count": 7,
+      "rejected_count": 0
+    }
+  ],
+  "gateway_rejection_count": 0,
+  "totals": {
+    "gross_salary": "4211000.00",
+    "paye": "813089.06"
+  }
+}

@@ -1,0 +1,295 @@
+{
+  "run_id": "f63143b9-d5b2-462f-a7f9-e1bd418c645a",
+  "count": 17,
+  "exceptions": [
+    {
+      "line_number": 4,
+      "exception_type": "rejected",
+      "kra_pin": "A12345678",
+      "period": "2026-10",
+      "gross_salary": "48000",
+      "reason": "Invalid KRA PIN 'A12345678' (expected A or P, 9 digits, capital letter)",
+      "raw_row": {
+        "employee_id": "E100",
+        "full_name": "Wanjiku Kamau",
+        "kra_pin": "A12345678",
+        "period": "2026-10",
+        "gross_salary": "48000",
+        "department": "IT",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 7,
+      "exception_type": "rejected",
+      "kra_pin": "P698935572H",
+      "period": "2026-10",
+      "gross_salary": "-45000",
+      "reason": "Gross salary must be greater than 0 (got -45000)",
+      "raw_row": {
+        "employee_id": "E101",
+        "full_name": "Otieno Odhiambo",
+        "kra_pin": "P698935572H",
+        "period": "2026-10",
+        "gross_salary": "-45000",
+        "department": "Finance",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 10,
+      "exception_type": "rejected",
+      "kra_pin": "A881836553Q",
+      "period": "2026-13",
+      "gross_salary": "35000",
+      "reason": "Invalid month in period '2026-13'",
+      "raw_row": {
+        "employee_id": "E102",
+        "full_name": "Aisha Hassan",
+        "kra_pin": "A881836553Q",
+        "period": "2026-13",
+        "gross_salary": "35000",
+        "department": "Operations",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 24,
+      "exception_type": "rejected",
+      "kra_pin": "B1234567890C",
+      "period": "2026-09",
+      "gross_salary": "28000",
+      "reason": "Invalid KRA PIN 'B1234567890C' (expected A or P, 9 digits, capital letter)",
+      "raw_row": {
+        "employee_id": "E107",
+        "full_name": "Samuel Karanja",
+        "kra_pin": "B1234567890C",
+        "period": "2026-09",
+        "gross_salary": "28000",
+        "department": "HR",
+        "payment_date": "2026-09-28"
+      }
+    },
+    {
+      "line_number": 27,
+      "exception_type": "rejected",
+      "kra_pin": "A132931336J",
+      "period": "2026-09",
+      "gross_salary": null,
+      "reason": "Missing gross salary",
+      "raw_row": {
+        "employee_id": "E108",
+        "full_name": "Grace Wambui",
+        "kra_pin": "A132931336J",
+        "period": "2026-09",
+        "gross_salary": "",
+        "department": "HR",
+        "payment_date": "2026-09-28"
+      }
+    },
+    {
+      "line_number": 32,
+      "exception_type": "rejected",
+      "kra_pin": "A237384804Y",
+      "period": "2027-01",
+      "gross_salary": "28000",
+      "reason": "Period '2027-01' is not in valid year 2026",
+      "raw_row": {
+        "employee_id": "E110",
+        "full_name": "Halima Yusuf",
+        "kra_pin": "A237384804Y",
+        "period": "2027-01",
+        "gross_salary": "28000",
+        "department": "HR",
+        "payment_date": "2026-08-28"
+      }
+    },
+    {
+      "line_number": 37,
+      "exception_type": "rejected",
+      "kra_pin": "12345678901",
+      "period": "2026-10",
+      "gross_salary": "48000",
+      "reason": "Invalid KRA PIN '12345678901' (expected A or P, 9 digits, capital letter)",
+      "raw_row": {
+        "employee_id": "E111",
+        "full_name": "David Kiptoo",
+        "kra_pin": "12345678901",
+        "period": "2026-10",
+        "gross_salary": "48000",
+        "department": "Operations",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 40,
+      "exception_type": "rejected",
+      "kra_pin": "A450047120N",
+      "period": "2026-10",
+      "gross_salary": "abc",
+      "reason": "Non-numeric gross salary 'abc'",
+      "raw_row": {
+        "employee_id": "E112",
+        "full_name": "Lucy Wairimu",
+        "kra_pin": "A450047120N",
+        "period": "2026-10",
+        "gross_salary": "abc",
+        "department": "HR",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 42,
+      "exception_type": "conflict",
+      "kra_pin": "P126478448V",
+      "period": "2026-09",
+      "gross_salary": "85000",
+      "reason": "Conflicting gross salaries (85000, 93500) for P126478448V in 2026-09 across lines 42, 64",
+      "raw_row": {
+        "employee_id": "E113",
+        "full_name": "Joseph Mwangi",
+        "kra_pin": "P126478448V",
+        "period": "2026-09",
+        "gross_salary": "85000",
+        "department": "HR",
+        "payment_date": "2026-09-28"
+      }
+    },
+    {
+      "line_number": 46,
+      "exception_type": "rejected",
+      "kra_pin": null,
+      "period": "2026-10",
+      "gross_salary": "48000",
+      "reason": "Missing KRA PIN",
+      "raw_row": {
+        "employee_id": "E114",
+        "full_name": "Ann Chebet",
+        "kra_pin": "",
+        "period": "2026-10",
+        "gross_salary": "48000",
+        "department": "Finance",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 49,
+      "exception_type": "rejected",
+      "kra_pin": "P624488420K",
+      "period": null,
+      "gross_salary": "62000",
+      "reason": "Missing period",
+      "raw_row": {
+        "employee_id": "E115",
+        "full_name": "Daniel Maina",
+        "kra_pin": "P624488420K",
+        "period": "",
+        "gross_salary": "62000",
+        "department": "Operations",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 52,
+      "exception_type": "conflict",
+      "kra_pin": "A104615284S",
+      "period": "2026-10",
+      "gross_salary": "35000",
+      "reason": "Conflicting gross salaries (35000, 38500) for A104615284S in 2026-10 across lines 52, 65",
+      "raw_row": {
+        "employee_id": "E116",
+        "full_name": "Esther Nyambura",
+        "kra_pin": "A104615284S",
+        "period": "2026-10",
+        "gross_salary": "35000",
+        "department": "HR",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 54,
+      "exception_type": "rejected",
+      "kra_pin": "P063996269Z",
+      "period": "2026-09",
+      "gross_salary": "0",
+      "reason": "Gross salary must be greater than 0 (got 0)",
+      "raw_row": {
+        "employee_id": "E117",
+        "full_name": "Collins Ochieng",
+        "kra_pin": "P063996269Z",
+        "period": "2026-09",
+        "gross_salary": "0",
+        "department": "IT",
+        "payment_date": "2026-09-28"
+      }
+    },
+    {
+      "line_number": 62,
+      "exception_type": "duplicate",
+      "kra_pin": "A258409929U",
+      "period": "2026-10",
+      "gross_salary": "35000",
+      "reason": "Duplicate of line 22 for A258409929U in 2026-10",
+      "raw_row": {
+        "employee_id": "E106",
+        "full_name": "Faith Njeri",
+        "kra_pin": "A258409929U",
+        "period": "2026-10",
+        "gross_salary": "35000",
+        "department": "HR",
+        "payment_date": "2026-10-28"
+      }
+    },
+    {
+      "line_number": 63,
+      "exception_type": "duplicate",
+      "kra_pin": "P921773490F",
+      "period": "2026-08",
+      "gross_salary": "48000",
+      "reason": "Duplicate of line 35 for P921773490F in 2026-08",
+      "raw_row": {
+        "employee_id": "E111",
+        "full_name": "David Kiptoo",
+        "kra_pin": "P921773490F",
+        "period": "2026-08",
+        "gross_salary": "48000",
+        "department": "Operations",
+        "payment_date": "2026-08-28"
+      }
+    },
+    {
+      "line_number": 64,
+      "exception_type": "conflict",
+      "kra_pin": "P126478448V",
+      "period": "2026-09",
+      "gross_salary": "93500",
+      "reason": "Conflicting gross salaries (85000, 93500) for P126478448V in 2026-09 across lines 42, 64",
+      "raw_row": {
+        "employee_id": "E113",
+        "full_name": "Joseph Mwangi",
+        "kra_pin": "P126478448V",
+        "period": "2026-09",
+        "gross_salary": "93500",
+        "department": "HR",
+        "payment_date": "2026-09-28"
+      }
+    },
+    {
+      "line_number": 65,
+      "exception_type": "conflict",
+      "kra_pin": "A104615284S",
+      "period": "2026-10",
+      "gross_salary": "38500",
+      "reason": "Conflicting gross salaries (35000, 38500) for A104615284S in 2026-10 across lines 52, 65",
+      "raw_row": {
+        "employee_id": "E116",
+        "full_name": "Esther Nyambura",
+        "kra_pin": "A104615284S",
+        "period": "2026-10",
+        "gross_salary": "38500",
+        "department": "HR",
+        "payment_date": "2026-10-28"
+      }
+    }
+  ]
+}
