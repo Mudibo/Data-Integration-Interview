@@ -1,11 +1,79 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Etaxfiler Payroll Pipeline Dashboard</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etaxfiler payroll dashboard</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17212b; background: #f3f6f8; }
+    body { margin: 0 auto; max-width: 1120px; padding: 2rem 1rem; }
+    h1 { color: #153b50; }
+    article { background: white; border: 1px solid #d5dfe5; border-radius: .5rem; margin: 1rem 0; padding: 1rem 1.25rem; }
+    header { align-items: baseline; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; }
+    a { color: #075985; }
+    .status { border-radius: 1rem; display: inline-block; font-size: .85rem; padding: .2rem .65rem; background: #e8eef2; }
+    .status-completed { background: #dcfce7; color: #166534; }
+    .status-partial_submission, .status-failed { background: #fee2e2; color: #991b1b; }
+    .counts { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; }
+    table { border-collapse: collapse; margin: .75rem 0; width: 100%; }
+    th, td { border-bottom: 1px solid #e1e8ec; padding: .45rem; text-align: left; vertical-align: top; }
+    th { color: #405563; }
+    code { overflow-wrap: anywhere; }
+    .muted { color: #5b6b75; }
+  </style>
 </head>
 <body>
-  <h1>Etaxfiler Payroll Pipeline Dashboard</h1>
-  <p>Dashboard placeholder — will render runs, counts, exceptions, and gateway receipts.</p>
+  <h1>Etaxfiler payroll dashboard</h1>
+  <p class="muted">Recent ingestion counts, row exceptions, and gateway submission receipts.</p>
+  {% for item in runs %}
+  <article>
+    <header>
+      <h2><a href="/runs/{{ item.run.id }}">{{ item.run.filename }}</a></h2>
+      <span class="status status-{{ item.run.status }}">{{ item.run.status }}</span>
+    </header>
+    <p><code>{{ item.run.id }}</code> &middot; {{ item.run.created_at }}</p>
+    <div class="counts">
+      <span>Read: <strong>{{ item.run.rows_read }}</strong></span>
+      <span>Loaded: <strong>{{ item.run.rows_loaded }}</strong></span>
+      <span>Rejected: <strong>{{ item.run.rows_rejected }}</strong></span>
+      <span>Duplicates: <strong>{{ item.run.duplicates_dropped }}</strong></span>
+      <span>Conflicts: <strong>{{ item.run.conflicts }}</strong></span>
+      <span>Exceptions: <strong>{{ item.exception_count }}</strong></span>
+      <span>Gateway rejections: <strong>{{ item.gateway_rejection_count }}</strong></span>
+    </div>
+    <h3>Row exceptions</h3>
+    {% if item.exceptions %}
+    <table>
+      <thead><tr><th>Line</th><th>Type</th><th>KRA PIN</th><th>Reason</th></tr></thead>
+      <tbody>
+      {% for exception in item.exceptions %}
+        <tr><td>{{ exception.line_number }}</td><td>{{ exception.exception_type }}</td><td>{{ exception.kra_pin or "" }}</td><td>{{ exception.reason }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if item.exception_count > item.exceptions|length %}
+    <p class="muted">Showing {{ item.exceptions|length }} of {{ item.exception_count }} exceptions.</p>
+    {% endif %}
+    {% else %}
+    <p class="muted">No row exceptions.</p>
+    {% endif %}
+    <h3>Gateway receipts</h3>
+    {% if item.batches %}
+    <table>
+      <thead><tr><th>Batch</th><th>Status</th><th>Attempts</th><th>Accepted</th><th>Rejected</th><th>Receipt</th></tr></thead>
+      <tbody>
+      {% for batch in item.batches %}
+        <tr><td>{{ batch.batch_index }}</td><td>{{ batch.status }}</td><td>{{ batch.attempts }}</td><td>{{ batch.accepted_count }}</td><td>{{ batch.rejected_count }}</td><td>{{ batch.receipt or batch.error_message or "Pending" }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No gateway batches for this run.</p>
+    {% endif %}
+    <p><a href="/runs/{{ item.run.id }}/report?format=markdown">View data-quality report</a></p>
+  </article>
+  {% else %}
+  <article><p>No payroll runs yet.</p></article>
+  {% endfor %}
 </body>
 </html>
