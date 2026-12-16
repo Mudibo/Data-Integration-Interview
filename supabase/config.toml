@@ -1,0 +1,5 @@
+# Supabase project configuration (linked to Cloud Supabase via `supabase link`)
+project_id = "etaxfiler-payroll-pipeline"
+
+[db]
+major_version = 15

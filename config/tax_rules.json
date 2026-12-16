@@ -1,0 +1,41 @@
+{
+  "currency": "KES",
+  "valid_year": 2026,
+  "kra_pin_pattern": "^[AP]\\d{9}[A-Z]$",
+  "rounding_mode": "ROUND_HALF_UP",
+  "decimal_places": 2,
+  "nssf": {
+    "rate": "0.06",
+    "cap": "4320.00"
+  },
+  "shif": {
+    "rate": "0.0275",
+    "minimum": "300.00"
+  },
+  "housing_levy": {
+    "rate": "0.015"
+  },
+  "personal_relief": "2400.00",
+  "tax_bands": [
+    {
+      "limit": "24000.00",
+      "rate": "0.10"
+    },
+    {
+      "limit": "8333.00",
+      "rate": "0.25"
+    },
+    {
+      "limit": "467667.00",
+      "rate": "0.30"
+    },
+    {
+      "limit": "300000.00",
+      "rate": "0.325"
+    },
+    {
+      "limit": null,
+      "rate": "0.35"
+    }
+  ]
+}
