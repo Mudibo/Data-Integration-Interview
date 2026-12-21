@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.db.models import (
@@ -65,10 +65,21 @@ def get_run_by_id(session: Session, run_id: str) -> Run | None:
     return session.get(Run, run_id)
 
 
-def list_runs(session: Session, limit: int = 50) -> list[Run]:
+def list_runs(session: Session, limit: int = 50, offset: int = 0) -> list[Run]:
     """Return recent pipeline runs ordered newest first."""
-    stmt = select(Run).order_by(Run.created_at.desc()).limit(limit)
+    stmt = (
+        select(Run)
+        .order_by(Run.created_at.desc(), Run.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
     return list(session.scalars(stmt))
+
+
+def count_runs(session: Session) -> int:
+    """Return the number of persisted pipeline runs."""
+    stmt = select(func.count()).select_from(Run)
+    return session.scalar(stmt) or 0
 
 
 def get_existing_records_by_keys(
