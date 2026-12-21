@@ -1,121 +1,172 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useState } from 'react'
+import RunDetailsDrawer from './components/RunDetailsDrawer'
+import Sidebar from './components/Sidebar'
+import Toast from './components/Toast'
+import TopBar from './components/TopBar'
+import UploadDialog from './components/UploadDialog'
+import EmployeeLookupPage from './pages/EmployeeLookupPage'
+import OverviewPage from './pages/OverviewPage'
+import ReportsPage from './pages/ReportsPage'
+import RunsPage from './pages/RunsPage'
+import SettingsPage from './pages/SettingsPage'
+import { useRunHistory } from './hooks/useRunHistory'
 import './App.css'
+import './responsive.css'
+
+const API_DOCS_URL =
+  import.meta.env.VITE_API_DOCS_URL || 'http://127.0.0.1:8000/docs'
+
+function getConnectionState(loading, error, data) {
+  if (error) {
+    return { label: 'API unavailable', detail: 'Check the backend connection', tone: 'error' }
+  }
+  if (loading && !data) {
+    return { label: 'Connecting', detail: 'Checking payroll API', tone: 'loading' }
+  }
+  return { label: 'API connected', detail: 'Payroll service is reachable', tone: 'success' }
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const history = useRunHistory()
+  const [activePage, setActivePage] = useState('overview')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [selectedRunId, setSelectedRunId] = useState('')
+  const [toastMessage, setToastMessage] = useState('')
+
+  const connectionState = getConnectionState(
+    history.loading,
+    history.error,
+    history.data,
+  )
+
+  const notify = useCallback((message) => {
+    setToastMessage(message)
+  }, [])
+
+  const closeRunDetails = useCallback(() => {
+    setSelectedRunId('')
+  }, [])
+
+  function toggleSidebar() {
+    if (window.innerWidth <= 860) {
+      setMobileSidebarOpen((open) => !open)
+      return
+    }
+
+    setSidebarCollapsed((collapsed) => !collapsed)
+  }
+
+  function handleUploadComplete(run) {
+    setUploadOpen(false)
+    history.refresh()
+    setSelectedRunId(run.id)
+    notify(`Payroll run started for ${run.filename}.`)
+  }
+
+  function renderActivePage() {
+    if (activePage === 'runs') {
+      return (
+        <RunsPage
+          data={history.data}
+          error={history.error}
+          loading={history.loading}
+          offset={history.offset}
+          pageSize={history.pageSize}
+          onRefresh={history.refresh}
+          onNextPage={history.goToNextPage}
+          onPreviousPage={history.goToPreviousPage}
+          onSelectRun={(run) => setSelectedRunId(run.id)}
+        />
+      )
+    }
+
+    if (activePage === 'employees') {
+      return <EmployeeLookupPage />
+    }
+
+    if (activePage === 'reports') {
+      return (
+        <ReportsPage
+          runs={history.data?.items || []}
+          onDownloaded={notify}
+        />
+      )
+    }
+
+    if (activePage === 'settings') {
+      return (
+        <SettingsPage
+          docsUrl={API_DOCS_URL}
+          connectionState={connectionState}
+        />
+      )
+    }
+
+    return (
+      <OverviewPage
+        data={history.data}
+        error={history.error}
+        loading={history.loading}
+        onRefresh={history.refresh}
+        onSelectRun={(run) => setSelectedRunId(run.id)}
+        onViewRuns={() => setActivePage('runs')}
+      />
+    )
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div className="app-shell">
+      <Sidebar
+        activePage={activePage}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileSidebarOpen}
+        connectionState={connectionState}
+        docsUrl={API_DOCS_URL}
+        onNavigate={setActivePage}
+        onToggle={toggleSidebar}
+        onClose={() => setMobileSidebarOpen(false)}
+      />
+
+      {mobileSidebarOpen && (
         <button
+          className="sidebar-backdrop"
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-label="Close navigation"
+        />
+      )}
 
-      <div className="ticks"></div>
+      <div
+        className={`workspace ${sidebarCollapsed ? 'workspace--collapsed' : ''}`}
+      >
+        <TopBar
+          activePage={activePage}
+          onMenuClick={toggleSidebar}
+          onUpload={() => setUploadOpen(true)}
+        />
+        {renderActivePage()}
+      </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      {uploadOpen && (
+        <UploadDialog
+          onClose={() => setUploadOpen(false)}
+          onUploaded={handleUploadComplete}
+        />
+      )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {selectedRunId && (
+        <RunDetailsDrawer
+          runId={selectedRunId}
+          onClose={closeRunDetails}
+          onRunUpdated={history.refresh}
+          onNotify={notify}
+        />
+      )}
+
+      <Toast message={toastMessage} onClose={() => setToastMessage('')} />
+    </div>
   )
 }
 
