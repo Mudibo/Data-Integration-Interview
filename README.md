@@ -98,12 +98,19 @@ Open <http://127.0.0.1:8000/> for the dashboard or <http://127.0.0.1:8000/docs> 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/runs` | Upload a CSV and run ingestion/submission |
+| `GET` | `/runs?limit=20&offset=0` | Return a page of recent run summaries |
 | `GET` | `/runs/{run_id}` | Read run counts and batch receipts |
 | `GET` | `/runs/{run_id}/exceptions` | Read row-level exceptions; use `include_duplicates=false` to omit duplicate rows |
 | `POST` | `/runs/{run_id}/retry-submission` | Retry pending/failed batches with stored payloads and idempotency keys |
 | `GET` | `/runs/{run_id}/report?format=markdown` | Return a Markdown report (`html` is also supported) |
 | `GET` | `/employees/{pin}/summary` | Return monthly deductions and totals for a valid KRA PIN |
 | `GET` | `/` | Render the recent-run dashboard |
+
+The run-history endpoint defaults to 20 items per page, accepts a maximum `limit` of 100, and returns `items`, `total`, `limit`, and `offset`. Runs are ordered newest first. For example:
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/runs?limit=20&offset=0" | ConvertTo-Json -Depth 5
+```
 
 ## Manually test the endpoints
 

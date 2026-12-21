@@ -52,6 +52,32 @@ class RunResponse(BaseModel):
     gateway_batches: list[GatewayBatchReceiptResponse] = Field(default_factory=list)
 
 
+class RunSummaryResponse(BaseModel):
+    """Run summary fields for paginated run history."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    filename: str
+    status: RunStatus
+    rows_read: int
+    rows_loaded: int
+    rows_rejected: int
+    duplicates_dropped: int
+    conflicts: int
+    created_at: datetime
+    completed_at: datetime | None
+
+
+class PaginatedRunsResponse(BaseModel):
+    """One page of run summaries and pagination metadata."""
+
+    items: list[RunSummaryResponse]
+    total: int
+    limit: int
+    offset: int
+
+
 class RunExceptionResponse(BaseModel):
     """A validation, duplicate, or conflict row recorded for a run."""
 

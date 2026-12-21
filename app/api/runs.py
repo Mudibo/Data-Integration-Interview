@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from sqlalchemy.orm import Session
 
@@ -12,11 +21,18 @@ from app.api.dependencies import get_app_settings, get_gateway_http_client
 from app.core.config import Settings
 from app.db.models import Run
 from app.db.repositories import (
+    count_runs,
     get_exceptions_for_run,
     get_run_by_id,
+    list_runs,
 )
 from app.db.session import get_db
-from app.schemas import RunExceptionResponse, RunResponse
+from app.schemas import (
+    PaginatedRunsResponse,
+    RunExceptionResponse,
+    RunResponse,
+    RunSummaryResponse,
+)
 from app.services.pipeline_service import execute_payroll_run, retry_run_submission
 from app.services.report_generator import (
     build_report_context,
@@ -60,6 +76,22 @@ def create_run(
         session.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return RunResponse.model_validate(run)
+
+
+@router.get("", response_model=PaginatedRunsResponse)
+def read_runs(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_db),
+) -> PaginatedRunsResponse:
+    """Return a page of recent run summaries for dashboard history."""
+    runs = list_runs(session, limit=limit, offset=offset)
+    return PaginatedRunsResponse(
+        items=[RunSummaryResponse.model_validate(run) for run in runs],
+        total=count_runs(session),
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/{run_id}", response_model=RunResponse)

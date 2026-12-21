@@ -101,6 +101,38 @@ def test_upload_run_returns_audit_counts_and_gateway_receipts(
     assert len(detail.json()["gateway_batches"]) == 5
 
 
+def test_list_runs_returns_paginated_summaries(api_client: TestClient) -> None:
+    empty_page = api_client.get("/runs")
+    assert empty_page.status_code == 200
+    assert empty_page.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+
+    run_ids = {_upload_sample(api_client)["id"] for _ in range(3)}
+    first_page = api_client.get("/runs?limit=2")
+    second_page = api_client.get("/runs?limit=2&offset=2")
+
+    assert first_page.status_code == second_page.status_code == 200
+    first_body = first_page.json()
+    second_body = second_page.json()
+    assert first_body["total"] == second_body["total"] == 3
+    assert first_body["limit"] == second_body["limit"] == 2
+    assert first_body["offset"] == 0
+    assert second_body["offset"] == 2
+    assert len(first_body["items"]) == 2
+    assert len(second_body["items"]) == 1
+    assert {run["id"] for run in first_body["items"] + second_body["items"]} == run_ids
+    assert "file_hash" not in first_body["items"][0]
+    assert "gateway_batches" not in first_body["items"][0]
+
+
+@pytest.mark.parametrize("query", ["limit=0", "limit=101", "offset=-1"])
+def test_list_runs_rejects_invalid_pagination(
+    api_client: TestClient, query: str
+) -> None:
+    response = api_client.get(f"/runs?{query}")
+
+    assert response.status_code == 422
+
+
 def test_exceptions_and_markdown_html_reports(api_client: TestClient) -> None:
     run = _upload_sample(api_client)
 
