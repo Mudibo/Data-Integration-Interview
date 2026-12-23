@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     tax_rules_path: str = "config/tax_rules.json"
     processing_config_path: str = "config/processing.json"
     security_config_path: str = "config/security.json"
+    bootstrap_superadmin_email: str | None = None
+    bootstrap_superadmin_password: str | None = None
     jwt_signing_key: str | None = None
     otp_hmac_pepper: str | None = None
     resend_api_key: str | None = None
