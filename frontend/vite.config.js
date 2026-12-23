@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
-      setupFiles: './src/test/setup.js',
+      setupFiles: './src/test/setup.ts',
       clearMocks: true,
     },
   }
