@@ -103,17 +103,6 @@ observable user behavior and API lifecycle/error cases.
 
 ## AI-assisted development
 
-AI coding assistance may be used to explore implementation options and draft
-changes. Review generated code and dependency changes, verify API contracts
-against the backend, run the quality checks above, and never paste secrets or
-real payroll data into prompts. Tests—not generated explanations—are the
-verification for behavior.
+Github Copilot was used to aid in the UI design of the dashboard 
 
-## Future improvements
 
-- Add browser-level end-to-end coverage for invitation/OTP email delivery and
-  the full draft-to-correction flow.
-- Run measured usability and accessibility checks at desktop and mobile
-  breakpoints.
-- Validate search responsiveness against the hosted 5,000-record synthetic
-  demo dataset as part of deployment smoke tests.
