@@ -49,6 +49,7 @@ class Run(Base):
         ),
         Index("ix_runs_created_at", "created_at"),
         Index("ix_runs_status_created_at", "status", "created_at"),
+        Index("ix_runs_is_demo_created_at", "is_demo", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -60,6 +61,9 @@ class Run(Base):
     rows_rejected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     duplicates_dropped: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     conflicts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

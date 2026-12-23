@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     """Runtime configuration loaded from environment variables and `.env`."""
 
     database_url: str = "sqlite:///./etaxfiler.db"
+    demo_database_url: str | None = None
     test_database_url: str | None = None
     gateway_url: str = "http://127.0.0.1:8099"
     batch_size: int = 10

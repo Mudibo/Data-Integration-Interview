@@ -67,7 +67,7 @@ def get_run_by_id(session: Session, run_id: str) -> Run | None:
 
 
 def _run_filters(search: str | None, status: str | None) -> list[Any]:
-    filters: list[Any] = [Run.deleted_at.is_(None)]
+    filters: list[Any] = [Run.deleted_at.is_(None), Run.is_demo.is_(False)]
     if status is not None:
         filters.append(Run.status == status)
     if search:
@@ -151,6 +151,7 @@ def get_existing_records_by_keys(
             .join(Run, Run.id == PayrollRecord.run_id)
             .where(
                 tuple_(PayrollRecord.kra_pin, PayrollRecord.period).in_(chunk),
+                Run.is_demo.is_(False),
                 Run.status != "correction_pending",
             )
             .order_by(Run.created_at.asc(), PayrollRecord.id.asc())
@@ -206,6 +207,7 @@ def get_employee_records(session: Session, kra_pin: str) -> list[PayrollRecord]:
         select(PayrollRecord)
         .join(Run, Run.id == PayrollRecord.run_id)
         .where(PayrollRecord.kra_pin == kra_pin)
+        .where(Run.is_demo.is_(False))
         .where(Run.status != "correction_pending")
         .order_by(PayrollRecord.period.asc())
     )
@@ -216,7 +218,9 @@ def get_payroll_records_for_run(session: Session, run_id: str) -> list[PayrollRe
     """Fetch payroll records for a run in their original insertion order."""
     stmt = (
         select(PayrollRecord)
+        .join(Run, Run.id == PayrollRecord.run_id)
         .where(PayrollRecord.run_id == run_id)
+        .where(Run.is_demo.is_(False))
         .order_by(PayrollRecord.id.asc())
     )
     return list(session.scalars(stmt))
