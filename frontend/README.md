@@ -47,10 +47,13 @@ the browser never receives either database URL.
 
 Vite proxies `/api` requests to `http://127.0.0.1:8000`. Change
 `VITE_API_PROXY_TARGET` in `.env.local` for a different local API. In
-production, set `VITE_API_BASE_URL` to the API base URL and allow the frontend
-origin in the API CORS configuration. Never put database URLs, signing keys,
-or other secrets in `VITE_*` variables; those values are included in the
-browser bundle.
+production, set `VITE_API_BASE_URL=/` and `VITE_API_DOCS_URL` to the deployed
+API docs URL. Before deploying Vercel, replace `YOUR-API-SERVICE` in
+`vercel.json` with the Render API hostname. The external rewrites keep API and
+refresh-cookie requests on the Vercel origin. Configure the exact Vercel
+origin in the API's `ALLOWED_FRONTEND_ORIGINS`. Never put database URLs,
+signing keys, or other secrets in `VITE_*` variables; those values are included
+in the browser bundle.
 
 ## Workflow walkthrough
 

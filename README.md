@@ -157,6 +157,16 @@ Open a PowerShell terminal at the repository root:
 ```
 
 Keep this terminal open. The mock gateway listens at `http://127.0.0.1:8099`.
+Its `GET /health` endpoint can be used for a service health check.
+
+For deployment, run `mock_gateway.py` as a **Render Private Service** in the
+same region as the API. Use build command `pip install -r requirements.txt`
+and start command `python mock_gateway.py`. Set `HOST=0.0.0.0` and configure
+the service port (for example `PORT=10000`). Set the API's `GATEWAY_URL` to
+the gateway's internal Render service address, for example
+`http://<private-service-host>:10000`. Configure `/health` as the service
+health-check path. The gateway is a synthetic mock, not a production tax
+authority integration, and its in-memory receipts are lost on restart.
 
 ### 6. Start the API
 

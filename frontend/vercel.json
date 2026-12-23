@@ -1,5 +1,22 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    {
+      "source": "/auth/:path*",
+      "destination": "https://YOUR-API-SERVICE.onrender.com/auth/:path*"
+    },
+    {
+      "source": "/runs/:path*",
+      "destination": "https://YOUR-API-SERVICE.onrender.com/runs/:path*"
+    },
+    {
+      "source": "/employees/:path*",
+      "destination": "https://YOUR-API-SERVICE.onrender.com/employees/:path*"
+    },
+    {
+      "source": "/demo/:path*",
+      "destination": "https://YOUR-API-SERVICE.onrender.com/demo/:path*"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
