@@ -1,6 +1,7 @@
 {
   "currency": "KES",
   "valid_year": 2026,
+  "paye_algorithm": "progressive_v1",
   "kra_pin_pattern": "^[AP]\\d{9}[A-Z]$",
   "rounding_mode": "ROUND_HALF_UP",
   "decimal_places": 2,

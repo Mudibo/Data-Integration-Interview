@@ -1,0 +1,15 @@
+{
+  "supported_deduplication_algorithms": ["pin_period_salary_v1"],
+  "deduplication_algorithm": "pin_period_salary_v1",
+  "supported_search_strategies": ["portable_ilike"],
+  "search_strategy": "portable_ilike",
+  "supported_retry_strategies": ["exponential_backoff"],
+  "retry_strategy": "exponential_backoff",
+  "retry_parameters": {
+    "base_seconds": 0.25,
+    "cap_seconds": 4.0,
+    "jitter": 0.15
+  },
+  "batch_size": 10,
+  "max_retries": 5
+}

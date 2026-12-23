@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     max_gateway_retries: int = 5
     gateway_timeout_seconds: float = 10.0
     tax_rules_path: str = "config/tax_rules.json"
+    processing_config_path: str = "config/processing.json"
+    security_config_path: str = "config/security.json"
+    jwt_signing_key: str | None = None
+    otp_hmac_pepper: str | None = None
+    resend_api_key: str | None = None
+    resend_from: str | None = None
+    app_base_url: str | None = None
+    allowed_frontend_origins: str = ""
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(
@@ -71,6 +79,7 @@ class TaxRules:
 
     currency: str
     valid_year: int
+    paye_algorithm: str
     kra_pin_pattern: re.Pattern[str]
     rounding_mode: str
     decimal_places: int
@@ -113,10 +122,14 @@ def parse_tax_band(raw_band: dict[str, Any]) -> TaxBand:
 
 def build_tax_rules(raw: dict[str, Any]) -> TaxRules:
     """Build a typed TaxRules object from parsed configuration JSON."""
+    algorithm = str(raw.get("paye_algorithm", "progressive_v1"))
+    if algorithm != "progressive_v1":
+        raise ValueError(f"Unsupported PAYE algorithm: {algorithm}")
     bands = tuple(parse_tax_band(item) for item in raw["tax_bands"])
-    return TaxRules(
+    rules = TaxRules(
         currency=str(raw["currency"]),
         valid_year=int(raw["valid_year"]),
+        paye_algorithm=algorithm,
         kra_pin_pattern=re.compile(str(raw["kra_pin_pattern"])),
         rounding_mode=str(raw["rounding_mode"]),
         decimal_places=int(raw["decimal_places"]),
@@ -134,6 +147,52 @@ def build_tax_rules(raw: dict[str, Any]) -> TaxRules:
         personal_relief=Decimal(str(raw["personal_relief"])),
         tax_bands=bands,
     )
+    amounts = [
+        rules.nssf.rate,
+        rules.nssf.cap,
+        rules.shif.rate,
+        rules.shif.minimum,
+        rules.housing_levy.rate,
+        rules.personal_relief,
+        *(band.rate for band in rules.tax_bands),
+        *(band.limit for band in rules.tax_bands if band.limit is not None),
+    ]
+    if not re.fullmatch(r"[A-Z]{3}", rules.currency) or not 2000 <= rules.valid_year <= 2100:
+        raise ValueError("Tax currency or valid year is invalid.")
+    if rules.rounding_mode not in {
+        "ROUND_CEILING",
+        "ROUND_DOWN",
+        "ROUND_FLOOR",
+        "ROUND_HALF_DOWN",
+        "ROUND_HALF_EVEN",
+        "ROUND_HALF_UP",
+        "ROUND_UP",
+        "ROUND_05UP",
+    }:
+        raise ValueError(f"Unsupported rounding mode: {rules.rounding_mode}")
+    if not 0 <= rules.decimal_places <= 6:
+        raise ValueError("Tax decimal places must be between zero and six.")
+    if not rules.tax_bands or rules.tax_bands[-1].limit is not None:
+        raise ValueError("PAYE tax bands must end in one unbounded band.")
+    if any(band.limit is None for band in rules.tax_bands[:-1]):
+        raise ValueError("Only the final PAYE band may be unbounded.")
+    if any(not value.is_finite() or value < 0 for value in amounts):
+        raise ValueError("Tax amounts and rates must be finite and non-negative.")
+    if any(
+        band.limit is not None and band.limit <= 0 for band in rules.tax_bands
+    ):
+        raise ValueError("Finite PAYE band limits must be positive.")
+    if any(
+        rate > 1
+        for rate in (
+            rules.nssf.rate,
+            rules.shif.rate,
+            rules.housing_levy.rate,
+            *(band.rate for band in rules.tax_bands),
+        )
+    ):
+        raise ValueError("Tax contribution and band rates cannot exceed one.")
+    return rules
 
 
 def load_tax_rules(path: str | Path | None = None) -> TaxRules:

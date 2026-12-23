@@ -5,6 +5,8 @@ from __future__ import annotations
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
+
+from app.api.auth_dependencies import require_normal_user
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_app_settings
@@ -14,7 +16,11 @@ from app.db.session import get_db
 from app.schemas import EmployeeRecordResponse, EmployeeSummaryResponse
 from app.services.csv_cleaner import validate_kra_pin
 
-router = APIRouter(prefix="/employees", tags=["employees"])
+router = APIRouter(
+    prefix="/employees",
+    tags=["employees"],
+    dependencies=[Depends(require_normal_user)],
+)
 
 
 @router.get("/{pin}/summary", response_model=EmployeeSummaryResponse)

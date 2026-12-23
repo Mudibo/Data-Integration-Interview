@@ -1,0 +1,33 @@
+{
+  "password": {
+    "algorithm": "argon2id",
+    "time_cost": 3,
+    "memory_cost_kib": 65536,
+    "parallelism": 2
+  },
+  "otp": {
+    "hash_algorithm": "hmac_sha256",
+    "length": 6,
+    "lifetime_seconds": 300,
+    "max_attempts": 5,
+    "resend_cooldown_seconds": 60
+  },
+  "tokens": {
+    "invitation_lifetime_seconds": 604800,
+    "reset_lifetime_seconds": 3600
+  },
+  "jwt": {
+    "signing_algorithm": "HS256",
+    "issuer": "etaxfiler-api",
+    "audience": "etaxfiler-frontend",
+    "access_lifetime_seconds": 900,
+    "refresh_lifetime_seconds": 2592000
+  },
+  "rate_limits": {
+    "window_seconds": 900,
+    "login_per_window": 10,
+    "otp_per_window": 10,
+    "invitation_per_window": 20,
+    "reset_per_window": 5
+  }
+}

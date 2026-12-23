@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
+from app.api.auth_dependencies import require_normal_user
 from app.core.config import PROJECT_ROOT
 from app.db.repositories import (
     get_batches_for_run,
@@ -16,7 +17,7 @@ from app.db.repositories import (
 )
 from app.db.session import get_db
 
-router = APIRouter(tags=["dashboard"])
+router = APIRouter(tags=["dashboard"], dependencies=[Depends(require_normal_user)])
 templates = Jinja2Templates(directory=str(PROJECT_ROOT / "app" / "templates"))
 
 
