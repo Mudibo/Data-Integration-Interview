@@ -79,10 +79,10 @@ The API uses Resend to deliver login OTPs, invitations, and password-reset links
 Generate a different random secret for each setting. From the repository root in PowerShell, run:
 
 ```powershell
-.\.venv\Scripts\python.exe -c "import secrets; print('JWT_SIGNING_KEY=' + secrets.token_urlsafe(48)); print('OTP_HMAC_PEPPER=' + secrets.token_urlsafe(48))"
+.\.venv\Scripts\python.exe -c "import secrets; print('JWT_SIGNING_KEY=' + secrets.token_urlsafe(48)); print('OTP_HMAC_PEPPER=' + secrets.token_urlsafe(48)); print('BOOTSTRAP_SUPERADMIN_PASSWORD=' + secrets.token_urlsafe(24))"
 ```
 
-Copy each output line into the matching field in `.env`. This uses Python's cryptographically secure random generator and produces secrets with more than the required 32 bytes of entropy. Keep them private, do not reuse one value for both fields, and do not add them to the checked-in JSON configuration files.
+Copy each output line into the matching field in `.env`. The JWT key and OTP pepper each have more than the required 32 bytes of entropy; the bootstrap password is a separate, strong initial password. Keep them private, do not reuse values, and do not add them to the checked-in JSON configuration files.
 
 #### Set the frontend origin and bootstrap account
 
@@ -95,7 +95,15 @@ ALLOWED_FRONTEND_ORIGINS=http://localhost:5173
 
 For a deployed frontend, replace these with its actual HTTPS base URL and exact origin (scheme and host, with no path). `APP_BASE_URL` is used to build invitation and password-reset links. `ALLOWED_FRONTEND_ORIGINS` is the CORS allowlist for credentialed browser requests; list multiple exact origins separated by commas.
 
-Phase 2 will add a one-off superadmin seed script that reads `BOOTSTRAP_SUPERADMIN_EMAIL` and `BOOTSTRAP_SUPERADMIN_PASSWORD`. Those settings are included as commented placeholders in `.env.example`; the seed script is not available yet. Do not set or rely on them until that script is implemented. Until then, authentication requires an administrator account to have already been provisioned in the migrated database.
+Set `BOOTSTRAP_SUPERADMIN_EMAIL` to the initial admin's email and `BOOTSTRAP_SUPERADMIN_PASSWORD` to a unique password of at least 12 characters. These values are intentionally blank in `.env.example`; never use a shared or sample password.
+
+After applying the Supabase migrations, run the seed script explicitly once from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.seed_superadmin
+```
+
+The script fails clearly if either credential is missing, if the `users` table is absent, or if an account with the bootstrap email already has another role. It creates an active `superadmin` with an Argon2id password hash and `must_change_password=true`. Re-running it for that same superadmin is a no-op; it never resets an existing password or creates a second superadmin. It does not create tables, run on API startup, or seed credentials during deployment automatically. Remove or unset the bootstrap password after successful provisioning.
 
 Keep the existing values for `GATEWAY_URL`, `GATEWAY_TIMEOUT_SECONDS`, `TAX_RULES_PATH`, `PROCESSING_CONFIG_PATH`, `SECURITY_CONFIG_PATH`, and `LOG_LEVEL` unless your local setup requires a change. The policy files contain non-secret behavior settings; secrets belong only in environment variables.
 
