@@ -42,15 +42,68 @@ All commands below use the virtual environment's Python directly, so PowerShell 
 
 ### 3. Configure the environment
 
-For a no-cloud local run, set SQLite as the database URL in each PowerShell terminal that runs the API or CLI:
+The application loads settings from `.env` in the repository root. Do not commit this file or paste its contents into issues, pull requests, or chat.
+
+#### Configure Supabase
+
+1. In the Supabase dashboard, open your project and select **Connect**.
+2. Choose the **Session pooler** connection method (port `5432`), then copy the connection details. Use the database password you set for the project, not the anon key or service-role key.
+3. Set `DATABASE_URL` in `.env` using the `postgresql+psycopg` driver format:
+
+   ```dotenv
+   DATABASE_URL=postgresql+psycopg://postgres.<project_ref>:<url_encoded_database_password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+   ```
+
+   Replace every placeholder with the values from Supabase. URL-encode special characters in the database password before inserting it in the URL. Keep `sslmode=require`.
+4. Apply the versioned schema migrations before starting the API:
+
+   ```powershell
+   supabase login
+   supabase link --project-ref <your-project-ref>
+   supabase db push
+   ```
+
+Do not point `TEST_DATABASE_URL` or automated tests at the operational Supabase database.
+
+#### Configure Resend email
+
+1. Create or sign in to a Resend account.
+2. Add a sending domain in the Resend dashboard and publish the DNS records Resend provides. Wait until the domain is verified.
+3. Create an API key in Resend and copy it into `RESEND_API_KEY`.
+4. Set `RESEND_FROM` to a sender address on that verified domain, for example `"Etaxfiler <no-reply@example.com>"`. Replace the example with your own verified domain/address.
+
+The API uses Resend to deliver login OTPs, invitations, and password-reset links. A made-up sender or an unverified domain will cause delivery to fail.
+
+#### Generate authentication secrets
+
+Generate a different random secret for each setting. From the repository root in PowerShell, run:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets; print('JWT_SIGNING_KEY=' + secrets.token_urlsafe(48)); print('OTP_HMAC_PEPPER=' + secrets.token_urlsafe(48))"
+```
+
+Copy each output line into the matching field in `.env`. This uses Python's cryptographically secure random generator and produces secrets with more than the required 32 bytes of entropy. Keep them private, do not reuse one value for both fields, and do not add them to the checked-in JSON configuration files.
+
+#### Set the frontend origin and bootstrap account
+
+For the local Vite frontend, use its normal development origin:
+
+```dotenv
+APP_BASE_URL=http://localhost:5173
+ALLOWED_FRONTEND_ORIGINS=http://localhost:5173
+```
+
+For a deployed frontend, replace these with its actual HTTPS base URL and exact origin (scheme and host, with no path). `APP_BASE_URL` is used to build invitation and password-reset links. `ALLOWED_FRONTEND_ORIGINS` is the CORS allowlist for credentialed browser requests; list multiple exact origins separated by commas.
+
+Phase 2 will add a one-off superadmin seed script that reads `BOOTSTRAP_SUPERADMIN_EMAIL` and `BOOTSTRAP_SUPERADMIN_PASSWORD`. Those settings are included as commented placeholders in `.env.example`; the seed script is not available yet. Do not set or rely on them until that script is implemented. Until then, authentication requires an administrator account to have already been provisioned in the migrated database.
+
+Keep the existing values for `GATEWAY_URL`, `GATEWAY_TIMEOUT_SECONDS`, `TAX_RULES_PATH`, `PROCESSING_CONFIG_PATH`, `SECURITY_CONFIG_PATH`, and `LOG_LEVEL` unless your local setup requires a change. The policy files contain non-secret behavior settings; secrets belong only in environment variables.
+
+For a no-cloud local run, you can instead set SQLite as the database URL in each PowerShell terminal that runs the API or CLI:
 
 ```powershell
 $env:DATABASE_URL = "sqlite:///./local-etaxfiler.sqlite"
 ```
-
-The `.env` template shows the Cloud Supabase URL format. To use Supabase instead, replace the placeholder `DATABASE_URL` in `.env` with your project's Session Pooler URI (port `5432`, `sslmode=require`). Never commit `.env` or database credentials.
-
-Authentication also requires server-side `JWT_SIGNING_KEY`, `OTP_HMAC_PEPPER`, `RESEND_API_KEY`, `RESEND_FROM`, `APP_BASE_URL`, and exact comma-separated `ALLOWED_FRONTEND_ORIGINS`. Use generated secrets of at least 32 bytes and a verified Resend sender. `BATCH_SIZE`, retry behavior, token lifetimes, and algorithm choices are configured in the checked-in JSON policy files; do not put secrets in those files. The one-off initial superadmin seed flow is planned for phase 2, so a migrated database must already have an administrator before the protected API can be used.
 
 ### 4. Initialize the database
 
@@ -62,7 +115,7 @@ For local SQLite development, create the tables once from the repository root. S
 
 This creates `local-etaxfiler.sqlite` in the repository. It is ignored by Git. This helper is for local development and tests only; it is not the production migration mechanism.
 
-For Cloud Supabase, install the [Supabase CLI](https://supabase.com/docs/guides/cli), then link the project and apply all checked-in migrations, :
+For Cloud Supabase, install the [Supabase CLI](https://supabase.com/docs/guides/cli), then link the project and apply all checked-in migrations as described above:
 
 ```powershell
 supabase login
