@@ -14,12 +14,18 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.auth import router as auth_router
 from app.api.dashboard import router as dashboard_router
+from app.api.demo import router as demo_router
 from app.api.employees import router as employees_router
 from app.api.runs import router as runs_router
 from app.core.config import Settings, get_settings, load_tax_rules
 from app.core.logging import configure_logging, get_logger
 from app.core.policies import load_processing_policy, load_security_policy
-from app.db.session import build_engine, get_db, get_session_factory
+from app.db.session import (
+    build_engine,
+    database_urls_target_same_database,
+    get_db,
+    get_session_factory,
+)
 
 logger = get_logger(__name__)
 
@@ -48,6 +54,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     session_factory: sessionmaker[Session] | None = None,
+    demo_session_factory: sessionmaker[Session] | None = None,
     http_client: httpx.Client | None = None,
     email_http_client: httpx.Client | None = None,
 ) -> FastAPI:
@@ -62,10 +69,22 @@ def create_app(
     if active_settings.app_base_url:
         _validate_http_url(active_settings.app_base_url)
     owned_engine: Engine | None = None
+    owned_demo_engine: Engine | None = None
     active_session_factory = session_factory
     if active_session_factory is None and settings is not None:
         owned_engine = build_engine(active_settings.database_url)
         active_session_factory = get_session_factory(owned_engine)
+    active_demo_session_factory = demo_session_factory
+    if active_settings.demo_database_url:
+        if database_urls_target_same_database(
+            active_settings.database_url, active_settings.demo_database_url
+        ):
+            raise ValueError(
+                "DEMO_DATABASE_URL must target a database separate from DATABASE_URL."
+            )
+        if active_demo_session_factory is None:
+            owned_demo_engine = build_engine(active_settings.demo_database_url)
+            active_demo_session_factory = get_session_factory(owned_demo_engine)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
@@ -77,6 +96,8 @@ def create_app(
             logger.info("Application stopping")
             if owned_engine is not None:
                 owned_engine.dispose()
+            if owned_demo_engine is not None:
+                owned_demo_engine.dispose()
 
     application = FastAPI(
         title="Etaxfiler Data Integration API",
@@ -85,6 +106,7 @@ def create_app(
         lifespan=lifespan,
     )
     application.state.settings = active_settings
+    application.state.demo_session_factory = active_demo_session_factory
     application.state.gateway_http_client = http_client
     application.state.email_http_client = email_http_client
     application.state.processing_policy = processing_policy
@@ -104,6 +126,7 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
     )
     application.include_router(auth_router)
+    application.include_router(demo_router)
     application.include_router(runs_router)
     application.include_router(employees_router)
     application.include_router(dashboard_router)

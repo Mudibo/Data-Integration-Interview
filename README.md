@@ -5,6 +5,7 @@ A Python service that ingests payroll CSV files, validates and deduplicates rows
 ## Features
 
 - FastAPI draft and immediate-upload APIs, correction history, filtered run search, employee summaries, and an HTML dashboard.
+- Public, read-only synthetic demo endpoints isolated from the main database by `DEMO_DATABASE_URL`.
 - Invitation-only administrator accounts with password-plus-email-OTP login, rotating refresh cookies, and role-checked APIs.
 - Configurable PAYE rules and `Decimal`-only calculations.
 - In-file and cross-run duplicate/conflict detection.
@@ -55,15 +56,18 @@ The application loads settings from `.env` in the repository root. Do not commit
    ```
 
    Replace every placeholder with the values from Supabase. URL-encode special characters in the database password before inserting it in the URL. Keep `sslmode=require`.
-4. Apply the versioned schema migrations before starting the API:
+4. Create a second Supabase project dedicated to the public demo's synthetic data. Set `DEMO_DATABASE_URL` to that project's connection string in the same format. `DATABASE_URL` is for the main admin/operational database; `DEMO_DATABASE_URL` is for the demo API only. The API rejects an identical database target and never falls back to `DATABASE_URL` when the demo URL is missing. Keep both URLs in the API host's environment, never in Vercel or browser configuration.
+5. Apply all versioned migrations to both projects before starting the API. Link and push each project separately:
 
    ```powershell
    supabase login
-   supabase link --project-ref <your-project-ref>
+   supabase link --project-ref <main-project-ref>
+   supabase db push
+   supabase link --project-ref <demo-project-ref>
    supabase db push
    ```
 
-Do not point `TEST_DATABASE_URL` or automated tests at the operational Supabase database.
+The demo project must contain only synthetic records. The API's public `/demo` endpoints filter for rows explicitly marked as demo data and return only aggregate counts, non-identifying examples, and mock receipts. Do not point `TEST_DATABASE_URL` or automated tests at either hosted project.
 
 #### Configure Resend email
 
@@ -111,6 +115,7 @@ For a no-cloud local run, you can instead set SQLite as the database URL in each
 
 ```powershell
 $env:DATABASE_URL = "sqlite:///./local-etaxfiler.sqlite"
+$env:DEMO_DATABASE_URL = "sqlite:///./local-etaxfiler-demo.sqlite"
 ```
 
 ### 4. Initialize the database
@@ -131,7 +136,17 @@ supabase link --project-ref <your-project-ref>
 supabase db push
 ```
 
-The versioned migrations in `supabase/migrations/` are the authoritative production schema. Migration `0002_drafts_corrections_auth.sql` adds the draft rows, soft-delete state, correction linkage, auth/session tables, and per-run payroll-record versioning while retaining existing records. The application does not create production tables at startup. Never use a production database for manual testing or automated tests.
+The versioned migrations in `supabase/migrations/` are the authoritative production schema. Migration `0002_drafts_corrections_auth.sql` adds the draft rows, soft-delete state, correction linkage, auth/session tables, and per-run payroll-record versioning while retaining existing records. Migration `0003_demo_data_isolation.sql` adds the explicit `is_demo` marker used to keep demo reads separate from operational runs. The application does not create production tables at startup. Never use a production database for manual testing or automated tests.
+
+For local SQLite development, initialize the separate demo database as well:
+
+```powershell
+$env:DEMO_DATABASE_URL = "sqlite:///./local-etaxfiler-demo.sqlite"
+.\.venv\Scripts\python.exe -c "from app.db.session import build_engine, create_all_tables; engine = build_engine('sqlite:///./local-etaxfiler-demo.sqlite'); create_all_tables(engine); engine.dispose()"
+.\.venv\Scripts\python.exe -m scripts.seed_demo_data --confirm-demo-target
+```
+
+Set the demo URL to the local SQLite file in the same terminal before running the seed command; for a hosted seed, leave it set to the demo project's URL. The command requires `DEMO_DATABASE_URL`, refuses a target that matches `DATABASE_URL`, requires the explicit `--confirm-demo-target` flag, and inserts 5,000 deterministic synthetic run summaries and mock gateway receipts. It is idempotent and does not create or alter tables. Run it only against the isolated demo project after applying migrations. A missing demo URL disables the public demo API rather than redirecting reads to the main database.
 
 ### 5. Start the mock gateway
 
@@ -149,6 +164,7 @@ Open a second PowerShell terminal at the repository root. If using SQLite, set t
 
 ```powershell
 $env:DATABASE_URL = "sqlite:///./local-etaxfiler.sqlite"
+$env:DEMO_DATABASE_URL = "sqlite:///./local-etaxfiler-demo.sqlite"
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
@@ -156,7 +172,7 @@ If using Supabase, leave `DATABASE_URL` set in `.env` instead. Keep the API term
 
 ### 7. Check the app
 
-Open <http://127.0.0.1:8000/docs> for interactive Swagger API documentation. Operational endpoints, including the dashboard, require a bearer access token; only the authentication endpoints are public. The initial superadmin provisioning script is planned for phase 2.
+Open <http://127.0.0.1:8000/docs> for interactive Swagger API documentation. Operational endpoints, including the dashboard, require a bearer access token. Authentication endpoints and the explicitly read-only `/demo` GET endpoints are public. Demo endpoints return `503` until `DEMO_DATABASE_URL` is configured.
 
 ## API endpoints
 
@@ -183,8 +199,14 @@ Open <http://127.0.0.1:8000/docs> for interactive Swagger API documentation. Ope
 | `GET` | `/runs/{run_id}/report?format=markdown` | Return a Markdown report (`html` is also supported) |
 | `GET` | `/employees/{pin}/summary` | Return monthly deductions and totals for a valid KRA PIN |
 | `GET` | `/` | Render the recent-run dashboard |
+| `GET` | `/demo/overview` | Public aggregate metrics and daily processing volume from demo-marked rows only |
+| `GET` | `/demo/runs?limit=20&offset=0&search=...&status=...` | Public, paginated synthetic run search and status filtering |
+| `GET` | `/demo/runs/{run_id}` | Public sanitized counts, generic validation examples, and mock receipts |
+| `GET` | `/demo/reports/sample?format=markdown` | Public sample report (`html` is also supported and can be printed to PDF) containing no employee-level data |
 
 The run-history endpoint defaults to 20 items per page, accepts a maximum `limit` of 100, and returns `items`, `total`, `limit`, and `offset`. Search matches run IDs, filenames, statuses, and employee identifiers/names across the stored dataset, not only the current page. Use the Swagger **Authorize** button with an access token to test protected routes.
+
+The public demo has a separate data path: `/demo` reads only from `DEMO_DATABASE_URL` and only returns rows marked `is_demo`; `/runs`, `/employees`, and the admin workspace use the main `DATABASE_URL` and remain authenticated. Demo routes have no write operations. The two URLs must point to separate database targets; the demo project must never contain real payroll data.
 
 Draft rows retain stable IDs and validation feedback across edits. Processing a draft uses the same payroll pipeline and idempotent gateway batches as immediate uploads. Corrections are complete replacement files saved as separate `correction_pending` runs, linked to the original with a reason and actor; calculated replacement rows are returned for review and are not submitted to the gateway.
 

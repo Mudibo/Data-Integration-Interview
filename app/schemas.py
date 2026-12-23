@@ -237,6 +237,71 @@ class PaginatedRunsResponse(BaseModel):
     offset: int
 
 
+DemoRunStatus = Literal["completed", "partial_submission", "failed"]
+
+
+class DemoProcessingVolumeResponse(BaseModel):
+    """Daily synthetic processing totals shown in the public demo."""
+
+    date: str
+    runs: int
+    rows_loaded: int
+
+
+class DemoOverviewResponse(BaseModel):
+    """Aggregate counts for the isolated synthetic dataset."""
+
+    total_runs: int
+    completed_runs: int
+    partial_submission_runs: int
+    failed_runs: int
+    rows_read: int
+    rows_loaded: int
+    rows_rejected: int
+    processing_volume: list[DemoProcessingVolumeResponse]
+
+
+class DemoRunSummaryResponse(BaseModel):
+    """Non-identifying summary of one synthetic payroll run."""
+
+    id: str
+    filename: str
+    status: DemoRunStatus
+    rows_read: int
+    rows_loaded: int
+    rows_rejected: int
+    duplicates_dropped: int
+    conflicts: int
+    created_at: datetime
+    completed_at: datetime | None
+
+
+class DemoPaginatedRunsResponse(BaseModel):
+    """One filtered page of synthetic demo run summaries."""
+
+    items: list[DemoRunSummaryResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+class DemoGatewayReceiptResponse(BaseModel):
+    """Sanitized mock gateway result for a synthetic run."""
+
+    batch_index: int
+    status: BatchStatus
+    accepted_count: int
+    rejected_count: int
+    receipt: str | None
+
+
+class DemoRunDetailResponse(DemoRunSummaryResponse):
+    """Synthetic run summary with safe validation examples and mock receipts."""
+
+    validation_examples: list[str]
+    gateway_receipts: list[DemoGatewayReceiptResponse]
+
+
 class RunExceptionResponse(BaseModel):
     """A validation, duplicate, or conflict row recorded for a run."""
 

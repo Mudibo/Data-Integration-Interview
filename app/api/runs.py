@@ -78,7 +78,7 @@ router = APIRouter(
 def _get_run_or_404(session: Session, run_id: str) -> Run:
     """Fetch a run or raise the API's standard not-found response."""
     run = get_run_by_id(session, run_id)
-    if run is None or run.deleted_at is not None:
+    if run is None or run.deleted_at is not None or run.is_demo:
         raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
     return run
 
