@@ -17,6 +17,7 @@ def test_gateway_uses_render_host_and_port_and_serves_health(monkeypatch) -> Non
 
     try:
         assert host == "0.0.0.0"
+        assert port != 0
         with urlopen(f"http://127.0.0.1:{port}/health") as response:
             assert response.status == 200
             assert json.loads(response.read()) == {"status": "ok"}
