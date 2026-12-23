@@ -12,7 +12,8 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, TaxRules, get_settings, load_tax_rules
-from app.db.models import GatewayBatch, Run
+from app.core.policies import ProcessingPolicy, load_processing_policy
+from app.db.models import Correction, GatewayBatch, Run
 from app.db.repositories import (
     create_gateway_batch,
     create_run,
@@ -175,6 +176,8 @@ def _submit_pending_batches(
     settings: Settings,
     http_client: httpx.Client,
     run_id: str,
+    policy: ProcessingPolicy,
+    max_retries: int,
 ) -> None:
     """Send pending batches and persist either their receipt or failure state."""
     for batch in batches:
@@ -185,9 +188,12 @@ def _submit_pending_batches(
                 settings.gateway_url,
                 batch.payload,
                 batch.idempotency_key,
-                max_retries=settings.max_gateway_retries,
+                max_retries=max_retries,
                 run_id=run_id,
                 batch_index=batch.batch_index,
+                retry_base_seconds=policy.retry_base_seconds,
+                retry_cap_seconds=policy.retry_cap_seconds,
+                retry_jitter=policy.retry_jitter,
             )
         except GatewaySubmissionError as exc:
             update_gateway_batch(
@@ -228,12 +234,16 @@ def submit_run_batches(
 ) -> list[GatewayBatch]:
     """Persist and submit newly loaded payroll records in deterministic batches."""
     active_settings = settings if settings is not None else get_settings()
+    policy = load_processing_policy(active_settings)
+    max_retries = (
+        active_settings.max_gateway_retries if settings is not None else policy.max_retries
+    )
     batches_by_index = {
         batch.batch_index: batch for batch in get_batches_for_run(session, run_id)
     }
 
     for batch_index, records_chunk in enumerate(
-        chunk_records(records, active_settings.batch_size)
+        chunk_records(records, policy.batch_size)
     ):
         existing_batch = batches_by_index.get(batch_index)
         if existing_batch is not None:
@@ -260,6 +270,8 @@ def submit_run_batches(
                     settings=active_settings,
                     http_client=client,
                     run_id=run_id,
+                    policy=policy,
+                    max_retries=max_retries,
                 )
         else:
             _submit_pending_batches(
@@ -268,6 +280,8 @@ def submit_run_batches(
                 settings=active_settings,
                 http_client=http_client,
                 run_id=run_id,
+                policy=policy,
+                max_retries=max_retries,
             )
     return get_batches_for_run(session, run_id)
 
@@ -292,6 +306,7 @@ def execute_payroll_run(
     settings: Settings | None = None,
     rules: TaxRules | None = None,
     http_client: httpx.Client | None = None,
+    run_id: str | None = None,
 ) -> Run:
     """Validate, deduplicate, persist, calculate, and submit one payroll CSV run."""
     active_settings = settings if settings is not None else get_settings()
@@ -301,13 +316,21 @@ def execute_payroll_run(
         if isinstance(csv_content, bytes)
         else csv_content
     )
-    run_id = str(uuid.uuid4())
-    run = create_run(
-        session,
-        run_id=run_id,
-        filename=filename,
-        file_hash=compute_file_hash(csv_content),
-    )
+    active_run_id = run_id or str(uuid.uuid4())
+    if run_id is None:
+        run = create_run(
+            session,
+            run_id=active_run_id,
+            filename=filename,
+            file_hash=compute_file_hash(csv_content),
+        )
+    else:
+        run = get_run_by_id(session, active_run_id)
+        if run is None or run.status != "processing":
+            raise ValueError(f"Draft run is not ready for processing: {active_run_id}")
+        run.filename = filename
+        run.file_hash = compute_file_hash(csv_content)
+        session.flush()
 
     cleaning = clean_and_validate_csv(content, active_rules)
     in_file = partition_in_file_rows(cleaning.valid_rows)
@@ -327,10 +350,10 @@ def execute_payroll_run(
         conflicts=[*in_file.conflicts, *cross_run.conflicts],
     )
     records = build_payroll_record_dicts(
-        run_id, deduplication.records_to_load, active_rules
+        active_run_id, deduplication.records_to_load, active_rules
     )
     exceptions = build_exception_dicts(
-        run_id,
+        active_run_id,
         cleaning.rejected_rows,
         deduplication.duplicates,
         deduplication.conflicts,
@@ -357,12 +380,72 @@ def execute_payroll_run(
 
     submit_run_batches(
         session,
-        run_id,
+        active_run_id,
         records,
         settings=active_settings,
         http_client=http_client,
     )
-    return _finish_run_submission(session, run_id)
+    return _finish_run_submission(session, active_run_id)
+
+
+def execute_correction_run(
+    session: Session,
+    *,
+    original_run: Run,
+    actor_id: str,
+    reason: str,
+    filename: str,
+    csv_content: bytes | str,
+    rules: TaxRules | None = None,
+) -> tuple[Run, Correction]:
+    """Calculate and persist a linked replacement correction without gateway submission."""
+    active_rules = rules if rules is not None else load_tax_rules()
+    content = (
+        decode_csv_bytes(csv_content)
+        if isinstance(csv_content, bytes)
+        else csv_content
+    )
+    correction_id = str(uuid.uuid4())
+    run = create_run(
+        session,
+        run_id=correction_id,
+        filename=filename,
+        file_hash=compute_file_hash(csv_content),
+    )
+    cleaning = clean_and_validate_csv(content, active_rules)
+    if cleaning.total_read == 0:
+        raise ValueError("A correction CSV must contain at least one payroll row.")
+    in_file = partition_in_file_rows(cleaning.valid_rows)
+    records = build_payroll_record_dicts(
+        correction_id, in_file.records_to_load, active_rules
+    )
+    exceptions = build_exception_dicts(
+        correction_id, cleaning.rejected_rows, in_file.duplicates, in_file.conflicts
+    )
+    rows_read = cleaning.total_read
+    rows_rejected = len(cleaning.rejected_rows)
+    duplicates_dropped = len(in_file.duplicates)
+    conflicts = len(in_file.conflicts)
+    if rows_read != len(records) + rows_rejected + duplicates_dropped + conflicts:
+        raise RuntimeError("Correction counts do not satisfy the count balance invariant.")
+    insert_payroll_records(session, records)
+    insert_exceptions(session, exceptions)
+    run.rows_read = rows_read
+    run.rows_loaded = len(records)
+    run.rows_rejected = rows_rejected
+    run.duplicates_dropped = duplicates_dropped
+    run.conflicts = conflicts
+    run.status = "correction_pending"
+    run.completed_at = datetime.now(timezone.utc)
+    correction = Correction(
+        run_id=correction_id,
+        original_run_id=original_run.id,
+        reason=reason,
+        actor_id=actor_id,
+    )
+    session.add(correction)
+    session.commit()
+    return run, correction
 
 
 def retry_run_submission(

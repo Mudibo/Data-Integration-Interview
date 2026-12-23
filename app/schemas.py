@@ -8,7 +8,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-RunStatus = Literal["processing", "completed", "partial_submission", "failed"]
+RunStatus = Literal[
+    "draft", "processing", "completed", "partial_submission", "failed", "correction_pending"
+]
 BatchStatus = Literal["pending", "submitted", "failed"]
 
 
@@ -50,6 +52,163 @@ class RunResponse(BaseModel):
     created_at: datetime
     completed_at: datetime | None
     gateway_batches: list[GatewayBatchReceiptResponse] = Field(default_factory=list)
+    deleted_at: datetime | None = None
+    draft_rows: list[DraftRowResponse] = Field(default_factory=list)
+
+
+class DraftRowInput(BaseModel):
+    """One editable row sent while replacing draft data."""
+
+    row_id: str | None = None
+    data: dict[str, str]
+
+
+class DraftRowsUpdate(BaseModel):
+    """Replacement set of rows for a draft payroll run."""
+
+    rows: list[DraftRowInput] = Field(max_length=5000)
+
+
+class DraftRowResponse(BaseModel):
+    """Persisted editable row with stable identifier and validation feedback."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    row_order: int
+    row_data: dict[str, str]
+    validation_errors: list[str]
+
+
+class CorrectionResponse(BaseModel):
+    """Created correction run and its audit linkage."""
+
+    correction_id: int
+    run_id: str
+    original_run_id: str
+    status: Literal["correction_pending"]
+    reason: str
+    created_at: datetime
+    rows_read: int
+    rows_loaded: int
+    rows_rejected: int
+    records: list[CorrectionPayrollRecordResponse] = Field(default_factory=list)
+
+
+class CorrectionPayrollRecordResponse(BaseModel):
+    """Calculated replacement payroll row returned for correction review."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    employee_id: str
+    full_name: str
+    kra_pin: str
+    period: str
+    department: str | None
+    payment_date: str | None
+    gross_salary: Decimal
+    nssf: Decimal
+    shif: Decimal
+    housing_levy: Decimal
+    taxable_pay: Decimal
+    tax_before_relief: Decimal
+    personal_relief: Decimal
+    paye: Decimal
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class OtpVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    challenge_id: str = Field(min_length=1, max_length=64)
+    otp: str = Field(min_length=6, max_length=10)
+
+
+class OtpResendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    challenge_id: str = Field(min_length=1, max_length=64)
+
+
+class OtpChallengeResponse(BaseModel):
+    challenge_id: str
+    masked_destination: str
+    expires_in_seconds: int
+
+
+class AccessTokenResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+
+
+class CurrentUserResponse(BaseModel):
+    id: str
+    email: str
+    role: Literal["superadmin", "payroll_admin"]
+    active: bool
+    must_change_password: bool
+
+
+class InvitationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=320)
+
+
+class InvitationResponse(BaseModel):
+    id: str
+    email: str
+    expires_at: datetime
+    status: Literal["pending", "expired", "revoked"]
+
+
+class RegistrationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=20, max_length=256)
+    password: str = Field(min_length=12, max_length=1024)
+
+
+class AdminResponse(BaseModel):
+    id: str
+    email: str
+    role: Literal["superadmin", "payroll_admin"]
+    active: bool
+    must_change_password: bool
+    created_at: datetime
+
+
+class AdminStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    active: bool
+
+
+class PasswordResetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=320)
+
+
+class PasswordResetConfirm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=20, max_length=256)
+    new_password: str = Field(min_length=12, max_length=1024)
+
+
+class PasswordChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str | None = Field(default=None, max_length=1024)
+    new_password: str = Field(min_length=12, max_length=1024)
 
 
 class RunSummaryResponse(BaseModel):

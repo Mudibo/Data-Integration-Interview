@@ -6,12 +6,13 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.db.models import (
     GatewayBatch,
     GatewayRejection,
+    DraftRow,
     PayrollRecord,
     Run,
     RunException,
@@ -65,10 +66,49 @@ def get_run_by_id(session: Session, run_id: str) -> Run | None:
     return session.get(Run, run_id)
 
 
-def list_runs(session: Session, limit: int = 50, offset: int = 0) -> list[Run]:
-    """Return recent pipeline runs ordered newest first."""
+def _run_filters(search: str | None, status: str | None) -> list[Any]:
+    filters: list[Any] = [Run.deleted_at.is_(None)]
+    if status is not None:
+        filters.append(Run.status == status)
+    if search:
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        matching_record = (
+            select(PayrollRecord.id)
+            .where(
+                PayrollRecord.run_id == Run.id,
+                or_(
+                    PayrollRecord.employee_id.ilike(pattern, escape="\\"),
+                    PayrollRecord.full_name.ilike(pattern, escape="\\"),
+                    PayrollRecord.kra_pin.ilike(pattern, escape="\\"),
+                    PayrollRecord.period.ilike(pattern, escape="\\"),
+                ),
+            )
+            .exists()
+        )
+        filters.append(
+            or_(
+                Run.filename.ilike(pattern, escape="\\"),
+                Run.id.ilike(pattern, escape="\\"),
+                Run.status.ilike(pattern, escape="\\"),
+                matching_record,
+            )
+        )
+    return filters
+
+
+def list_runs(
+    session: Session,
+    limit: int = 50,
+    offset: int = 0,
+    *,
+    search: str | None = None,
+    status: str | None = None,
+) -> list[Run]:
+    """Return a filtered page of recent pipeline runs ordered newest first."""
     stmt = (
         select(Run)
+        .where(*_run_filters(search, status))
         .order_by(Run.created_at.desc(), Run.id.desc())
         .limit(limit)
         .offset(offset)
@@ -76,10 +116,22 @@ def list_runs(session: Session, limit: int = 50, offset: int = 0) -> list[Run]:
     return list(session.scalars(stmt))
 
 
-def count_runs(session: Session) -> int:
-    """Return the number of persisted pipeline runs."""
-    stmt = select(func.count()).select_from(Run)
+def count_runs(
+    session: Session, *, search: str | None = None, status: str | None = None
+) -> int:
+    """Count all non-deleted runs matching the same filters as the page query."""
+    stmt = select(func.count()).select_from(Run).where(*_run_filters(search, status))
     return session.scalar(stmt) or 0
+
+
+def list_draft_rows(session: Session, run_id: str) -> list[DraftRow]:
+    """Return persisted editable rows in their stable display order."""
+    stmt = (
+        select(DraftRow)
+        .where(DraftRow.run_id == run_id)
+        .order_by(DraftRow.row_order.asc())
+    )
+    return list(session.scalars(stmt))
 
 
 def get_existing_records_by_keys(
@@ -94,8 +146,14 @@ def get_existing_records_by_keys(
     chunk_size = 400
     for start in range(0, len(unique_keys), chunk_size):
         chunk = unique_keys[start : start + chunk_size]
-        stmt = select(PayrollRecord).where(
-            tuple_(PayrollRecord.kra_pin, PayrollRecord.period).in_(chunk)
+        stmt = (
+            select(PayrollRecord)
+            .join(Run, Run.id == PayrollRecord.run_id)
+            .where(
+                tuple_(PayrollRecord.kra_pin, PayrollRecord.period).in_(chunk),
+                Run.status != "correction_pending",
+            )
+            .order_by(Run.created_at.asc(), PayrollRecord.id.asc())
         )
         for record in session.scalars(stmt):
             records_by_key[(record.kra_pin, record.period)] = record
@@ -146,7 +204,9 @@ def get_employee_records(session: Session, kra_pin: str) -> list[PayrollRecord]:
     """Fetch all clean payroll records for an employee ordered by period."""
     stmt = (
         select(PayrollRecord)
+        .join(Run, Run.id == PayrollRecord.run_id)
         .where(PayrollRecord.kra_pin == kra_pin)
+        .where(Run.status != "correction_pending")
         .order_by(PayrollRecord.period.asc())
     )
     return list(session.scalars(stmt))

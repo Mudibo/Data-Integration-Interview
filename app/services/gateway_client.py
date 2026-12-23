@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import random
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -13,6 +14,7 @@ from typing import Any
 import httpx
 
 from app.core.config import get_settings
+from app.core.policies import load_processing_policy
 from app.core.logging import get_logger
 
 _GATEWAY_BATCH_PATH = "/v1/returns/batch"
@@ -51,7 +53,11 @@ def chunk_records(
     records: Sequence[Mapping[str, Any]], batch_size: int | None = None
 ) -> list[list[Mapping[str, Any]]]:
     """Split records into ordered, non-empty batches."""
-    size = batch_size if batch_size is not None else get_settings().batch_size
+    size = (
+        batch_size
+        if batch_size is not None
+        else load_processing_policy(get_settings()).batch_size
+    )
     if size < 1:
         raise ValueError("Batch size must be greater than zero.")
     return [list(records[start : start + size]) for start in range(0, len(records), size)]
@@ -114,11 +120,26 @@ def parse_retry_after(
     return max(0.0, (retry_at - current_time).total_seconds())
 
 
-def compute_backoff_seconds(retry_number: int) -> float:
-    """Return exponential backoff for a 1-based retry number."""
+def compute_backoff_seconds(
+    retry_number: int,
+    *,
+    base_seconds: float = 1.0,
+    cap_seconds: float = 60.0,
+) -> float:
+    """Return capped exponential backoff for a 1-based retry number."""
     if retry_number < 1:
         raise ValueError("Retry number must be at least one.")
-    return float(2 ** (retry_number - 1))
+    return min(cap_seconds, base_seconds * 2 ** (retry_number - 1))
+
+
+def _apply_jitter(delay: float, jitter: float, cap_seconds: float) -> float:
+    """Apply bounded proportional jitter without exceeding the configured cap."""
+    if jitter == 0:
+        return min(delay, cap_seconds)
+    return random.uniform(
+        max(0.0, delay * (1 - jitter)),
+        min(cap_seconds, delay * (1 + jitter)),
+    )
 
 
 def post_batch_once(
@@ -212,15 +233,22 @@ def send_batch_with_retries(
     sleep: Callable[[float], None] = time.sleep,
     run_id: str | None = None,
     batch_index: int | None = None,
+    retry_base_seconds: float = 1.0,
+    retry_cap_seconds: float = 60.0,
+    retry_jitter: float = 0.0,
 ) -> GatewayResponse:
     """Submit one batch, retrying transient failures with the same idempotency key."""
     retries = (
         max_retries
         if max_retries is not None
-        else get_settings().max_gateway_retries
+        else load_processing_policy(get_settings()).max_retries
     )
     if retries < 0:
         raise ValueError("Maximum gateway retries must be non-negative.")
+    if retry_base_seconds <= 0 or retry_cap_seconds < retry_base_seconds:
+        raise ValueError("Invalid exponential backoff parameters.")
+    if not 0 <= retry_jitter <= 1:
+        raise ValueError("Retry jitter must be between zero and one.")
 
     retry_number = 0
     attempts = 0
@@ -247,7 +275,12 @@ def send_batch_with_retries(
                     attempts=attempts,
                 ) from exc
             retry_number += 1
-            sleep(compute_backoff_seconds(retry_number))
+            delay = compute_backoff_seconds(
+                retry_number,
+                base_seconds=retry_base_seconds,
+                cap_seconds=retry_cap_seconds,
+            )
+            sleep(_apply_jitter(delay, retry_jitter, retry_cap_seconds))
             continue
 
         logger.info(
@@ -267,8 +300,13 @@ def send_batch_with_retries(
             delay = (
                 retry_after
                 if retry_after is not None
-                else compute_backoff_seconds(retry_number)
+                else compute_backoff_seconds(
+                    retry_number,
+                    base_seconds=retry_base_seconds,
+                    cap_seconds=retry_cap_seconds,
+                )
             )
+            delay = _apply_jitter(min(delay, retry_cap_seconds), retry_jitter, retry_cap_seconds)
             logger.warning(
                 "Retrying gateway batch",
                 extra={

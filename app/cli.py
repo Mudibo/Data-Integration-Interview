@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Sequence
 
 from app.core.config import get_settings
+from app.core.policies import load_processing_policy
 from app.db.models import Run
 from app.db.session import get_session_factory
 from app.services.pipeline_service import execute_payroll_run, retry_run_submission
@@ -66,6 +67,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Execute one CLI command and return its process exit code."""
     args = _build_parser().parse_args(argv)
     settings = get_settings()
+    processing_policy = load_processing_policy(settings)
+    settings.batch_size = processing_policy.batch_size
+    settings.max_gateway_retries = processing_policy.max_retries
     session_factory = get_session_factory()
 
     with session_factory() as session:

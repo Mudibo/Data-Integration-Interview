@@ -4,13 +4,15 @@ A Python service that ingests payroll CSV files, validates and deduplicates rows
 
 ## Features
 
-- FastAPI upload and run APIs, employee summaries, and an HTML dashboard.
+- FastAPI draft and immediate-upload APIs, correction history, filtered run search, employee summaries, and an HTML dashboard.
+- Invitation-only administrator accounts with password-plus-email-OTP login, rotating refresh cookies, and role-checked APIs.
 - Configurable PAYE rules and `Decimal`-only calculations.
 - In-file and cross-run duplicate/conflict detection.
-- Gateway batches of 10 records, stable idempotency keys, retry handling, and persisted receipts/rejections.
+- Configurable gateway batch sizes, stable idempotency keys, retry handling, and persisted receipts/rejections.
 - Markdown and HTML data-quality reports.
 - CLI commands for ingestion, reports, and safe gateway submission recovery.
 - PostgreSQL on Cloud Supabase for deployment; SQLite fixtures for isolated automated tests.
+- Reviewed processing and security policies in `config/processing.json` and `config/security.json`.
 
 ## Requirements
 
@@ -48,6 +50,8 @@ $env:DATABASE_URL = "sqlite:///./local-etaxfiler.sqlite"
 
 The `.env` template shows the Cloud Supabase URL format. To use Supabase instead, replace the placeholder `DATABASE_URL` in `.env` with your project's Session Pooler URI (port `5432`, `sslmode=require`). Never commit `.env` or database credentials.
 
+Authentication also requires server-side `JWT_SIGNING_KEY`, `OTP_HMAC_PEPPER`, `RESEND_API_KEY`, `RESEND_FROM`, `APP_BASE_URL`, and exact comma-separated `ALLOWED_FRONTEND_ORIGINS`. Use generated secrets of at least 32 bytes and a verified Resend sender. `BATCH_SIZE`, retry behavior, token lifetimes, and algorithm choices are configured in the checked-in JSON policy files; do not put secrets in those files. The one-off initial superadmin seed flow is planned for phase 2, so a migrated database must already have an administrator before the protected API can be used.
+
 ### 4. Initialize the database
 
 For local SQLite development, create the tables once from the repository root. Set the SQLite environment variable in the same terminal first:
@@ -58,7 +62,7 @@ For local SQLite development, create the tables once from the repository root. S
 
 This creates `local-etaxfiler.sqlite` in the repository. It is ignored by Git. This helper is for local development and tests only; it is not the production migration mechanism.
 
-For Cloud Supabase, install the [Supabase CLI](https://supabase.com/docs/guides/cli), then link the project and apply the checked-in migration:
+For Cloud Supabase, install the [Supabase CLI](https://supabase.com/docs/guides/cli), then link the project and apply all checked-in migrations, :
 
 ```powershell
 supabase login
@@ -66,7 +70,7 @@ supabase link --project-ref <your-project-ref>
 supabase db push
 ```
 
-The migration in `supabase/migrations/` is the authoritative production schema. The application does not create production tables at startup. Never use a production database for manual testing or automated tests.
+The versioned migrations in `supabase/migrations/` are the authoritative production schema. Migration `0002_drafts_corrections_auth.sql` adds the draft rows, soft-delete state, correction linkage, auth/session tables, and per-run payroll-record versioning while retaining existing records. The application does not create production tables at startup. Never use a production database for manual testing or automated tests.
 
 ### 5. Start the mock gateway
 
@@ -91,36 +95,65 @@ If using Supabase, leave `DATABASE_URL` set in `.env` instead. Keep the API term
 
 ### 7. Check the app
 
-Open <http://127.0.0.1:8000/> for the dashboard or <http://127.0.0.1:8000/docs> for interactive Swagger API documentation. The manual endpoint walkthrough below can be run from a third PowerShell terminal.
+Open <http://127.0.0.1:8000/docs> for interactive Swagger API documentation. Operational endpoints, including the dashboard, require a bearer access token; only the authentication endpoints are public. The initial superadmin provisioning script is planned for phase 2.
 
 ## API endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/runs` | Upload a CSV and run ingestion/submission |
-| `GET` | `/runs?limit=20&offset=0` | Return a page of recent run summaries |
-| `GET` | `/runs/{run_id}` | Read run counts and batch receipts |
+| `POST` | `/auth/login` | Verify password and send an email OTP |
+| `POST` | `/auth/login/otp/verify` | Consume the OTP and issue an access token/refresh cookie |
+| `POST` | `/auth/login/otp/resend` | Replace the pending OTP subject to cooldown/rate limits |
+| `POST` | `/auth/refresh`, `/auth/logout`, `GET /auth/me` | Rotate/revoke a session and read the current account |
+| `POST` | `/auth/invitations`, `GET /auth/invitations`, `DELETE /auth/invitations/{id}` | Superadmin invitation management |
+| `POST` | `/auth/register` | Accept a single-use payroll-admin invitation |
+| `GET` | `/auth/admins`, `PATCH /auth/admins/{id}` | Superadmin admin-account management |
+| `POST` | `/auth/password-reset/request`, `/auth/password-reset/confirm`, `/auth/password/change` | Reset or change an account password |
+| `POST` | `/runs` | Upload a CSV and process/submit immediately |
+| `POST` | `/runs/drafts` | Parse a CSV into an editable, persisted draft |
+| `GET` | `/runs?limit=20&offset=0&search=...&status=...` | Search the full run dataset and return a filtered page |
+| `GET` | `/runs/{run_id}` | Read run counts/receipts and draft rows when applicable |
+| `PATCH` | `/runs/{run_id}` | Replace and revalidate editable draft rows |
+| `POST` | `/runs/{run_id}/process` | Process a draft; gateway batches use stable idempotency keys |
+| `DELETE` | `/runs/{run_id}` | Soft-delete an unprocessed draft |
+| `POST` | `/runs/{run_id}/corrections` | Calculate a separate linked correction for review (no gateway submission) |
 | `GET` | `/runs/{run_id}/exceptions` | Read row-level exceptions; use `include_duplicates=false` to omit duplicate rows |
 | `POST` | `/runs/{run_id}/retry-submission` | Retry pending/failed batches with stored payloads and idempotency keys |
 | `GET` | `/runs/{run_id}/report?format=markdown` | Return a Markdown report (`html` is also supported) |
 | `GET` | `/employees/{pin}/summary` | Return monthly deductions and totals for a valid KRA PIN |
 | `GET` | `/` | Render the recent-run dashboard |
 
-The run-history endpoint defaults to 20 items per page, accepts a maximum `limit` of 100, and returns `items`, `total`, `limit`, and `offset`. Runs are ordered newest first. For example:
+The run-history endpoint defaults to 20 items per page, accepts a maximum `limit` of 100, and returns `items`, `total`, `limit`, and `offset`. Search matches run IDs, filenames, statuses, and employee identifiers/names across the stored dataset, not only the current page. Use the Swagger **Authorize** button with an access token to test protected routes.
+
+Draft rows retain stable IDs and validation feedback across edits. Processing a draft uses the same payroll pipeline and idempotent gateway batches as immediate uploads. Corrections are complete replacement files saved as separate `correction_pending` runs, linked to the original with a reason and actor; calculated replacement rows are returned for review and are not submitted to the gateway.
 
 ```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/runs?limit=20&offset=0" | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/runs?limit=20&offset=0" -Headers $headers | ConvertTo-Json -Depth 5
 ```
 
 ## Manually test the endpoints
 
-The following examples use the sample CSV and Windows PowerShell. Run them from the repository root in a third terminal while the mock gateway and API are running. The upload returns a generated run ID; save it in `$runId` for later requests.
+The following examples use the sample CSV and Windows PowerShell. Run them from the repository root while the mock gateway and API are running. The API must have the authentication secrets and an existing account configured. Log in first; the OTP is delivered to the account email.
+
+```powershell
+$baseUrl = "http://127.0.0.1:8000"
+$email = Read-Host "Admin email"
+$password = Read-Host "Admin password"
+$loginBody = @{ email = $email; password = $password } | ConvertTo-Json
+$challenge = Invoke-RestMethod -Method Post -Uri "$baseUrl/auth/login" -ContentType "application/json" -Body $loginBody
+$otp = Read-Host "OTP sent to the registered email"
+$webSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$verified = Invoke-WebRequest -Method Post -Uri "$baseUrl/auth/login/otp/verify" -ContentType "application/json" -Body (@{ challenge_id = $challenge.challenge_id; otp = $otp } | ConvertTo-Json) -WebSession $webSession
+$auth = $verified.Content | ConvertFrom-Json
+$headers = @{ Authorization = "Bearer $($auth.access_token)" }
+```
+
+The refresh cookie is `Secure` and `HttpOnly`; cookie refresh requires HTTPS and a trusted `Origin`. The browser client should keep the access token in memory only.
 
 ### 1. Upload a payroll CSV (`POST /runs`)
 
 ```powershell
-$baseUrl = "http://127.0.0.1:8000"
-$run = curl.exe -sS -F "file=@payroll_sample.csv" "$baseUrl/runs" | ConvertFrom-Json
+$run = curl.exe -sS -H "Authorization: Bearer $($auth.access_token)" -F "file=@payroll_sample.csv" "$baseUrl/runs" | ConvertFrom-Json
 $run | Format-List id, filename, status, rows_read, rows_loaded, rows_rejected, duplicates_dropped, conflicts
 $runId = $run.id
 ```
@@ -132,7 +165,7 @@ The mock gateway intentionally returns a transient `503` for every third new ide
 ### 2. Read run details and gateway receipts (`GET /runs/{run_id}`)
 
 ```powershell
-Invoke-RestMethod -Method Get -Uri "$baseUrl/runs/$runId" | ConvertTo-Json -Depth 8
+Invoke-RestMethod -Method Get -Uri "$baseUrl/runs/$runId" -Headers $headers | ConvertTo-Json -Depth 8
 ```
 
 Review each batch's `status`, `attempts`, `receipt`, `accepted_count`, and `rejected_count`.
@@ -142,13 +175,13 @@ Review each batch's `status`, `attempts`, `receipt`, `accepted_count`, and `reje
 By default, the endpoint includes rejected rows, duplicate rows, and conflicts:
 
 ```powershell
-Invoke-RestMethod -Method Get -Uri "$baseUrl/runs/$runId/exceptions" | ConvertTo-Json -Depth 8
+Invoke-RestMethod -Method Get -Uri "$baseUrl/runs/$runId/exceptions" -Headers $headers | ConvertTo-Json -Depth 8
 ```
 
 To omit duplicate entries and return only rejected rows and conflicts:
 
 ```powershell
-Invoke-RestMethod -Method Get -Uri "$baseUrl/runs/$runId/exceptions?include_duplicates=false" | ConvertTo-Json -Depth 8
+Invoke-RestMethod -Method Get -Uri "$baseUrl/runs/$runId/exceptions?include_duplicates=false" -Headers $headers | ConvertTo-Json -Depth 8
 ```
 
 ### 4. Read an employee summary (`GET /employees/{pin}/summary`)
@@ -156,7 +189,7 @@ Invoke-RestMethod -Method Get -Uri "$baseUrl/runs/$runId/exceptions?include_dupl
 This valid PIN appears in the sample CSV. The endpoint accepts lowercase PINs and normalizes them:
 
 ```powershell
-Invoke-RestMethod -Method Get -Uri "$baseUrl/employees/a347712782a/summary" | ConvertTo-Json -Depth 8
+Invoke-RestMethod -Method Get -Uri "$baseUrl/employees/a347712782a/summary" -Headers $headers | ConvertTo-Json -Depth 8
 ```
 
 The response contains the employee's monthly payroll records and totals for gross pay and statutory deductions. An invalid PIN returns `422`; a syntactically valid PIN with no stored records returns `404`.
@@ -166,14 +199,14 @@ The response contains the employee's monthly payroll records and totals for gros
 Save and inspect a Markdown report:
 
 ```powershell
-Invoke-WebRequest -Uri "$baseUrl/runs/$runId/report?format=markdown" -OutFile ".\outputs\manual-run-report.md"
+Invoke-WebRequest -Uri "$baseUrl/runs/$runId/report?format=markdown" -Headers $headers -OutFile ".\outputs\manual-run-report.md"
 Get-Content .\outputs\manual-run-report.md
 ```
 
 Save and open the HTML version:
 
 ```powershell
-Invoke-WebRequest -Uri "$baseUrl/runs/$runId/report?format=html" -OutFile ".\outputs\manual-run-report.html"
+Invoke-WebRequest -Uri "$baseUrl/runs/$runId/report?format=html" -Headers $headers -OutFile ".\outputs\manual-run-report.html"
 Start-Process .\outputs\manual-run-report.html
 ```
 
@@ -182,7 +215,7 @@ Start-Process .\outputs\manual-run-report.html
 For a completed run, this endpoint is a safe no-op because it has no outstanding batches:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri "$baseUrl/runs/$runId/retry-submission" | ConvertTo-Json -Depth 8
+Invoke-RestMethod -Method Post -Uri "$baseUrl/runs/$runId/retry-submission" -Headers $headers | ConvertTo-Json -Depth 8
 ```
 
 To exercise recovery, use a fresh local SQLite database. Stop the API with `Ctrl+C`, then restart it in its terminal against a separate database:
@@ -201,12 +234,12 @@ employee_id,full_name,kra_pin,period,gross_salary
 E900,Manual Retry Test,A999999999Z,2026-11,50000
 '@ | Set-Content -Encoding utf8 .\manual-retry.csv
 
-$retryRun = curl.exe -sS -F "file=@manual-retry.csv" "$baseUrl/runs" | ConvertFrom-Json
+$retryRun = curl.exe -sS -H "Authorization: Bearer $($auth.access_token)" -F "file=@manual-retry.csv" "$baseUrl/runs" | ConvertFrom-Json
 $retryRun.status
 $retryRunId = $retryRun.id
 
 # Restart mock_gateway.py before retrying:
-Invoke-RestMethod -Method Post -Uri "$baseUrl/runs/$retryRunId/retry-submission" | ConvertTo-Json -Depth 8
+Invoke-RestMethod -Method Post -Uri "$baseUrl/runs/$retryRunId/retry-submission" -Headers $headers | ConvertTo-Json -Depth 8
 Remove-Item .\manual-retry.csv
 ```
 
@@ -216,10 +249,10 @@ The retry should complete the run using the batch's persisted payload and idempo
 
 ```powershell
 # Unknown run returns 404:
-Invoke-WebRequest -Uri "$baseUrl/runs/no-such-run"
+Invoke-WebRequest -Uri "$baseUrl/runs/no-such-run" -Headers $headers
 
 # Unsupported report format returns 422:
-Invoke-WebRequest -Uri "$baseUrl/runs/$runId/report?format=pdf"
+Invoke-WebRequest -Uri "$baseUrl/runs/$runId/report?format=pdf" -Headers $headers
 ```
 
 PowerShell may display non-2xx responses as terminating errors; inspect the response status and JSON `detail`. Swagger UI at <http://127.0.0.1:8000/docs> also supports **Try it out**. Choose a CSV file for the multipart `file` field on `POST /runs` and provide run IDs or PINs in path parameters for the other routes.
