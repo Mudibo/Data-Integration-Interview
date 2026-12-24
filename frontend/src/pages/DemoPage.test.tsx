@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DemoPage from './DemoPage'
 import {
@@ -88,6 +88,26 @@ describe('public demo', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Preview sample report' }))
     expect(await screen.findByText('# Synthetic report')).toBeVisible()
+  })
+
+  it('collapses and expands the sidebar from the top bar toggle', async () => {
+    const { container } = render(<DemoPage />)
+    await screen.findByText('synthetic-payroll-001.csv')
+
+    const collapse = screen.getByRole('button', { name: 'Collapse sidebar' })
+    expect(collapse).toHaveAttribute('aria-expanded', 'true')
+    expect(collapse).toHaveAttribute('aria-controls', 'demo-sidebar')
+
+    fireEvent.click(collapse)
+    expect(container.querySelector('.dash')).toHaveClass('dash--collapsed')
+    const expand = screen.getByRole('button', { name: 'Expand sidebar' })
+    expect(expand).toHaveAttribute('aria-expanded', 'false')
+    // Labels stay in the accessibility tree while visually collapsed.
+    expect(within(container.querySelector('#demo-sidebar') as HTMLElement).getByRole('link', { name: 'Sample runs' })).toBeInTheDocument()
+
+    fireEvent.click(expand)
+    expect(container.querySelector('.dash')).not.toHaveClass('dash--collapsed')
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('sends deferred search and status filters to the demo API', async () => {
