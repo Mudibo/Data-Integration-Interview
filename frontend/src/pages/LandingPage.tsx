@@ -241,6 +241,23 @@ export function LandingPage({ docsUrl }: { docsUrl: string }) {
   const scrolled = useScrollEffects(rootRef)
   const [previewStep, setPreviewStep] = useState<PreviewStep>(2)
 
+  // Publish the real header height so the phone hero can fill exactly the rest of the screen.
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const root = rootRef.current
+    const nav = navRef.current
+    if (!root || !nav) return
+    const sync = () => root.style.setProperty('--landing-nav-h', `${nav.offsetHeight}px`)
+    sync()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', sync)
+      return () => window.removeEventListener('resize', sync)
+    }
+    const observer = new ResizeObserver(sync)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [])
+
   const heroText = useReveal<HTMLDivElement>(motion)
   const card = useReveal<HTMLDivElement>(motion)
   const receipt = useReveal<HTMLDivElement>(motion)
@@ -254,7 +271,7 @@ export function LandingPage({ docsUrl }: { docsUrl: string }) {
 
   return (
     <div ref={rootRef} className={`landing${motion ? ' landing--motion' : ''}`}>
-      <header className={`landing-nav${scrolled ? ' is-scrolled' : ''}`}>
+      <header ref={navRef} className={`landing-nav${scrolled ? ' is-scrolled' : ''}`}>
         <div className="landing-wrap landing-nav__inner">
           <a className="landing-brand" href="/" onClick={goTo('/')}>
             <span className="landing-brand__mark" aria-hidden="true">e</span>
@@ -280,18 +297,20 @@ export function LandingPage({ docsUrl }: { docsUrl: string }) {
       <section className="landing-hero">
         <div className="landing-wrap landing-hero__grid">
           <div ref={heroText.ref} className={`landing-hero__text ${heroTextRv.className}`} style={heroTextRv.style}>
-            <span className="landing-pill">
-              <span className="landing-pill__dot" aria-hidden="true" />
-              Gateway connected · all systems operational
-            </span>
-            <h1 className="landing-hero__title">
-              Payroll you can <em>check</em>, trust and submit in one calm workspace.
-            </h1>
-            <p className="landing-hero__lede">
-              Upload a payroll file, catch rejected rows before they reach the gateway,
-              and keep a clear receipt for every batch. Start with the synthetic demo,
-              or sign in to the protected admin workspace.
-            </p>
+            <div className="landing-hero__copy">
+              <span className="landing-pill">
+                <span className="landing-pill__dot" aria-hidden="true" />
+                Gateway connected · all systems operational
+              </span>
+              <h1 className="landing-hero__title">
+                Payroll you can <em>check</em>, trust and submit in one calm workspace.
+              </h1>
+              <p className="landing-hero__lede">
+                Upload a payroll file, catch rejected rows before they reach the gateway,
+                and keep a clear receipt for every batch. Start with the synthetic demo,
+                or sign in to the protected admin workspace.
+              </p>
+            </div>
             <div className="landing-hero__ctas">
               <a className="landing-btn landing-btn--primary landing-btn--lg" href="/demo" onClick={goTo('/demo')}>
                 Explore the live demo <ArrowRight size={18} aria-hidden="true" />
