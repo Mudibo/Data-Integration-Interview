@@ -4,7 +4,7 @@ import type { PaginatedRuns } from '../api/types'
 
 const PAGE_SIZE = 20
 
-export function useRunHistory() {
+export function useRunHistory(enabled = true) {
   const [offset, setOffset] = useState(0)
   const [reloadId, setReloadId] = useState(0)
   const [search, setSearch] = useState('')
@@ -17,6 +17,9 @@ export function useRunHistory() {
   const requestKey = `${offset}:${reloadId}:${search}:${status}`
 
   useEffect(() => {
+    // Do not request runs until the caller has an authenticated session;
+    // an early request without a bearer token caches a 401 for this key.
+    if (!enabled) return
     let active = true
 
     listRuns({ limit: PAGE_SIZE, offset, search, status })
@@ -38,7 +41,7 @@ export function useRunHistory() {
     return () => {
       active = false
     }
-  }, [offset, reloadId, requestKey, search, status])
+  }, [enabled, offset, reloadId, requestKey, search, status])
 
   const refresh = useCallback(() => {
     setReloadId((current) => current + 1)
@@ -66,7 +69,7 @@ export function useRunHistory() {
   return {
     data: visibleData,
     error: result.requestKey === requestKey ? result.error : '',
-    loading: result.requestKey !== requestKey,
+    loading: enabled && result.requestKey !== requestKey,
     offset,
     pageSize: PAGE_SIZE,
     search,
