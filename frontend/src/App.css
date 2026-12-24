@@ -16,8 +16,9 @@
   color: #fff;
   background: var(--navy);
   transition:
-    width 180ms ease,
-    flex-basis 180ms ease;
+    width 340ms var(--sidebar-ease),
+    flex-basis 340ms var(--sidebar-ease),
+    padding 340ms var(--sidebar-ease);
 }
 
 .sidebar--collapsed {
@@ -218,6 +219,24 @@
 }
 
 .sidebar__help:hover {
+  color: #fff;
+  background: #1b2948;
+}
+
+/* Sign out is a <button>, not a link: reset the browser's button chrome so it
+   matches the "Help & API docs" link beside it. */
+.sidebar__signout {
+  width: 100%;
+  margin: 0;
+  color: #fff;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.sidebar__signout:hover {
   color: #fff;
   background: #1b2948;
 }
@@ -1836,6 +1855,16 @@
   display: none;
 }
 
+/* Mobile backdrop fades in with the drawer instead of popping. */
+@keyframes sidebar-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -1930,7 +1959,7 @@
     flex-basis: auto;
     transform: translateX(-105%);
     box-shadow: 16px 0 42px rgba(12, 21, 43, 0.19);
-    transition: transform 210ms ease;
+    transition: transform 360ms var(--sidebar-ease);
   }
 
   .sidebar--collapsed {
@@ -1994,6 +2023,7 @@
     display: block;
     background: rgba(12, 21, 43, 0.42);
     border: 0;
+    animation: sidebar-backdrop-in 240ms ease both;
   }
 
   .topbar {

@@ -122,7 +122,12 @@ export default function Sidebar({
           <CircleHelp size={17} />
           <span>Help &amp; API docs</span>
         </a>
-        <button className="sidebar__help sidebar__signout" onClick={onSignOut} type="button">
+        <button
+          className="sidebar__help sidebar__signout"
+          onClick={onSignOut}
+          title={collapsed ? 'Sign out' : undefined}
+          type="button"
+        >
           <LogOut size={17} aria-hidden="true" />
           <span>Sign out</span>
         </button>

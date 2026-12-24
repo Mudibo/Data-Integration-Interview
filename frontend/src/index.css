@@ -21,6 +21,8 @@
   --amber: #a96d20;
   --red: #b64752;
   --navy: #101a34;
+  /* Shared motion curve for sidebar open/close: quick start, long soft landing. */
+  --sidebar-ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 * {
