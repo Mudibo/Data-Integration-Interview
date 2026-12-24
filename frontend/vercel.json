@@ -3,19 +3,19 @@
   "rewrites": [
     {
       "source": "/auth/:path*",
-      "destination": "https://data-integration-interview.onrender.com/auth/:path*"
+      "destination": "https://data-integration-interview-1.onrender.com/auth/:path*"
     },
     {
       "source": "/runs/:path*",
-      "destination": "https://data-integration-interview.onrender.com/runs/:path*"
+      "destination": "https://data-integration-interview-1.onrender.com/runs/:path*"
     },
     {
       "source": "/employees/:path*",
-      "destination": "https://data-integration-interview.onrender.com/employees/:path*"
+      "destination": "https://data-integration-interview-1.onrender.com/employees/:path*"
     },
     {
       "source": "/demo/:path*",
-      "destination": "https://data-integration-interview.onrender.com/demo/:path*"
+      "destination": "https://data-integration-interview-1.onrender.com/demo/:path*"
     },
     {
       "source": "/(.*)",
