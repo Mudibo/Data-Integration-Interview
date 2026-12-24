@@ -12,11 +12,11 @@ import { useRunHistory } from './hooks/useRunHistory'
 import {
   ForcedPasswordChangePage,
   InvitationAcceptancePage,
-  LandingPage,
   LoginPage,
   PasswordResetConfirmationPage,
   PasswordResetRequestPage,
 } from './pages/PublicPages'
+import { LandingPage } from './pages/LandingPage'
 import { navigate, useBrowserLocation } from './routing/navigation'
 import './App.css'
 import './responsive.css'
@@ -152,7 +152,7 @@ function App() {
   if (pathname === '/change-password') {
     return user ? <ForcedPasswordChangePage /> : <LoadingScreen label="Redirecting to sign in…" />
   }
-  if (!pathname.startsWith('/admin')) return <LandingPage />
+  if (!pathname.startsWith('/admin')) return <LandingPage docsUrl={API_DOCS_URL} />
   if (!user) return <LoadingScreen label="Redirecting to sign in…" />
   const currentUser = user
   if (currentUser.must_change_password) return <LoadingScreen label="Opening password setup…" />

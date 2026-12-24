@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import {
   acceptInvitation,
   changePassword,
@@ -52,47 +52,6 @@ function PasswordFields({
         />
       </label>
     </>
-  )
-}
-
-export function LandingPage() {
-  return (
-    <main className="public-landing">
-      <div className="public-landing__brand">
-        <span className="brand-mark" aria-hidden="true">e</span>
-        <span><strong>ETAXFILER</strong><small>PAYROLL OPERATIONS</small></span>
-      </div>
-      <section className="public-landing__content">
-        <p className="eyebrow">PAYROLL OPERATIONS PLATFORM</p>
-        <h1>Reliable payroll processing, with an audit trail you can trust.</h1>
-        <p className="public-landing__intro">
-          Explore the read-only synthetic demo or sign in to the protected
-          administrator workspace.
-        </p>
-        <div className="public-landing__choices">
-          <button
-            className="public-choice public-choice--demo"
-            onClick={() => navigate('/demo')}
-            type="button"
-          >
-            <span><strong>Explore demo</strong><small>Public · synthetic data · read only</small></span>
-            <ArrowRight aria-hidden="true" />
-          </button>
-          <button
-            className="public-choice"
-            onClick={() => navigate('/login')}
-            type="button"
-          >
-            <span><strong>Admin sign in</strong><small>Email and password with email OTP</small></span>
-            <ArrowRight aria-hidden="true" />
-          </button>
-        </div>
-        <p className="public-landing__security">
-          <ShieldCheck size={17} aria-hidden="true" />
-          Protected payroll workflows require an authenticated administrator.
-        </p>
-      </section>
-    </main>
   )
 }
 
