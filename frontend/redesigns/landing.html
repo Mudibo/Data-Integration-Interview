@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Etaxfiler · Landing page redesign</title>
+<style>
+  :root {
+    --brand: #0d23f2;
+    --brand-hover: #081bd3;
+    --brand-soft: #eef0ff;
+    --brand-line: #c9cffd;
+    --navy: #101a34;
+    --navy-2: #1b2948;
+    --canvas: #f5f7fc;
+    --line: #e8ecf4;
+    --ink: #0b1224;
+    --body: #46516b;
+    --muted: #7a8499;
+    --green: #238567;
+    --green-soft: #e7f6ef;
+    --amber: #a96d20;
+    --amber-soft: #fdf5e7;
+    --radius-lg: 22px;
+    --radius-md: 16px;
+    --shadow-card: 0 18px 40px rgba(16, 26, 52, 0.07), 0 2px 6px rgba(16, 26, 52, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+    width: 1440px;
+    overflow-x: hidden;
+  }
+  button { font: inherit; cursor: pointer; }
+  svg { display: block; flex: 0 0 auto; }
+
+  .wrap { width: 1296px; margin: 0 auto; }
+
+  /* ---------- Header ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,0.86);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav .wrap { height: 76px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 12px; color: var(--navy); }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 12px; background: var(--brand);
+    color: #fff; display: grid; place-items: center; font-size: 25px; font-weight: 750; line-height: 1;
+    box-shadow: 0 8px 18px rgba(13,35,242,0.25);
+  }
+  .brand strong { display: block; font-size: 14px; letter-spacing: 0.06em; }
+  .brand small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.09em; color: var(--muted); }
+  .nav-links { display: flex; gap: 6px; }
+  .nav-links a {
+    padding: 9px 14px; border-radius: 10px; color: #3b4660; font-size: 15px; font-weight: 500; text-decoration: none;
+    transition: background 150ms, color 150ms;
+  }
+  .nav-links a:hover { background: var(--brand-soft); color: var(--brand); }
+  .nav-links a.is-current { color: var(--brand); font-weight: 600; }
+  .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 46px; padding: 0 20px; border-radius: 13px; border: 1px solid transparent;
+    font-size: 15px; font-weight: 600; text-decoration: none; transition: all 160ms ease;
+  }
+  .btn--primary { color: #fff; background: var(--brand); box-shadow: 0 10px 22px rgba(13,35,242,0.24); }
+  .btn--primary:hover { background: var(--brand-hover); box-shadow: 0 14px 28px rgba(13,35,242,0.3); transform: translateY(-1px); }
+  .btn--ghost { color: var(--ink); background: #fff; border-color: #dfe4ee; }
+  .btn--ghost:hover { color: var(--brand); border-color: var(--brand-line); background: #fafbff; }
+  .btn--sm { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
+  .btn--light { color: var(--brand); background: #fff; box-shadow: 0 10px 22px rgba(0,0,0,0.12); }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(circle at 88% 8%, rgba(13,35,242,0.13), transparent 30rem),
+      radial-gradient(circle at 4% 92%, rgba(13,35,242,0.06), transparent 26rem),
+      var(--canvas);
+  }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 556px; gap: 64px; align-items: center; padding: 88px 0 150px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--line); box-shadow: 0 4px 12px rgba(16,26,52,0.04);
+    font-size: 13px; color: #33405f; font-weight: 500;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #2fbf8a; box-shadow: 0 0 0 4px rgba(47,191,138,0.18); }
+  .eyebrow { margin: 0; color: var(--brand); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; }
+  h1.hero-title {
+    margin: 22px 0 22px; font-size: 62px; line-height: 1.04; letter-spacing: -0.045em; font-weight: 750; color: var(--navy);
+  }
+  h1.hero-title em { font-style: normal; color: var(--brand); }
+  .hero-lede { margin: 0; max-width: 580px; font-size: 19px; line-height: 1.6; color: var(--body); }
+  .hero-ctas { display: flex; gap: 14px; margin-top: 36px; }
+  .hero-ctas .btn { min-height: 56px; padding: 0 26px; font-size: 16px; border-radius: 15px; }
+  .trust { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 26px; margin-top: 44px; padding-top: 26px; border-top: 1px solid var(--line); }
+  .trust div { display: flex; align-items: center; gap: 9px; font-size: 14px; color: #3b4660; font-weight: 500; }
+  .trust .tick { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+
+  /* Interactive product preview */
+  .preview { position: relative; }
+  .preview-card {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+    padding: 26px; position: relative; z-index: 1;
+  }
+  .greet { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .greet h3 { margin: 6px 0 0; font-size: 21px; letter-spacing: -0.02em; color: var(--navy); font-weight: 650; }
+  .greet small { display: block; margin-top: 5px; color: var(--muted); font-size: 13px; }
+  .step-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 22px; padding: 5px;
+    background: var(--canvas); border-radius: 14px;
+  }
+  .step-tab {
+    border: 0; background: transparent; border-radius: 10px; padding: 10px 8px; color: #55617c; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 180ms ease;
+  }
+  .step-tab .n {
+    width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; background: #e2e7f3; color: #55617c;
+  }
+  .step-tab:hover { color: var(--brand); }
+  .step-tab.is-active { background: #fff; color: var(--brand); box-shadow: 0 4px 12px rgba(16,26,52,0.08); }
+  .step-tab.is-active .n { background: var(--brand); color: #fff; }
+  .panel { display: none; margin-top: 20px; }
+  .panel.is-active { display: block; }
+  .panel-title { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 650; color: var(--navy); }
+  .panel-title span { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .row-item {
+    display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 14px; padding: 14px;
+    margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; transition: border-color 160ms, transform 160ms;
+  }
+  .row-item:hover { border-color: var(--brand-line); transform: translateX(2px); }
+  .file-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .row-item strong { display: block; font-size: 14px; color: var(--ink); }
+  .row-item small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .badge { padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+  .badge--ok { background: var(--green-soft); color: var(--green); }
+  .badge--warn { background: var(--amber-soft); color: var(--amber); }
+  .badge--info { background: var(--brand-soft); color: var(--brand); }
+  .progress { height: 8px; border-radius: 999px; background: var(--brand-soft); margin-top: 16px; overflow: hidden; }
+  .progress i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2c43ff, var(--brand)); }
+  .progress-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+  .receipt {
+    position: absolute; z-index: 2; right: -28px; bottom: -104px; width: 252px; padding: 16px 18px;
+    background: var(--navy); color: #fff; border-radius: 18px; box-shadow: 0 22px 44px rgba(16,26,52,0.28);
+  }
+  .receipt small { color: #9fb0d8; font-size: 12px; letter-spacing: 0.06em; font-weight: 600; }
+  .receipt strong { display: block; margin-top: 6px; font-size: 22px; letter-spacing: -0.02em; }
+  .receipt p { margin: 6px 0 0; font-size: 12.5px; color: #c4cee8; }
+  .receipt .bar { display: flex; gap: 4px; margin-top: 12px; }
+  .receipt .bar i { flex: 1; height: 6px; border-radius: 4px; background: #2fbf8a; }
+  .receipt .bar i:last-child { background: #2a3a66; }
+
+  /* ---------- Sections ---------- */
+  section.block { padding: 92px 0; }
+  .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-bottom: 42px; }
+  .section-head h2 { margin: 10px 0 0; font-size: 42px; line-height: 1.1; letter-spacing: -0.035em; color: var(--navy); font-weight: 720; }
+  .section-head p { margin: 0; max-width: 430px; font-size: 16px; line-height: 1.6; color: var(--body); }
+
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .path {
+    position: relative; overflow: hidden; border-radius: 26px; padding: 40px; min-height: 340px;
+    display: flex; flex-direction: column; text-decoration: none; transition: transform 220ms ease, box-shadow 220ms ease;
+    border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow-card);
+  }
+  .path:hover { transform: translateY(-4px); box-shadow: 0 28px 56px rgba(16,26,52,0.12); }
+  .path--demo { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .path--demo::after {
+    content: ""; position: absolute; right: -90px; top: -90px; width: 300px; height: 300px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(13,35,242,0.55), rgba(13,35,242,0) 70%);
+  }
+  .path-icon { width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+  .path--demo .path-icon { background: var(--brand); color: #fff; }
+  .path h3 { margin: 26px 0 10px; font-size: 28px; letter-spacing: -0.03em; font-weight: 700; color: var(--navy); }
+  .path--demo h3 { color: #fff; }
+  .path p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--body); max-width: 500px; }
+  .path--demo p { color: #b9c4e2; }
+  .path ul { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .path li { display: flex; gap: 10px; align-items: center; font-size: 15px; color: #3b4660; }
+  .path--demo li { color: #dfe6fb; }
+  .path li svg { color: var(--green); }
+  .path--demo li svg { color: #2fbf8a; }
+  .path-cta { margin-top: auto; padding-top: 30px; display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; color: var(--brand); }
+  .path--demo .path-cta { color: #fff; }
+  .path-cta .arrow { transition: transform 200ms ease; }
+  .path:hover .path-cta .arrow { transform: translateX(5px); }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; position: relative; }
+  .steps::before {
+    content: ""; position: absolute; left: 12%; right: 12%; top: 46px; height: 2px;
+    background: repeating-linear-gradient(90deg, var(--brand-line) 0 8px, transparent 8px 16px);
+  }
+  .step {
+    position: relative; padding: 30px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md);
+    transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease; box-shadow: 0 4px 14px rgba(16,26,52,0.03);
+  }
+  .step:hover { transform: translateY(-3px); border-color: var(--brand-line); box-shadow: 0 18px 36px rgba(13,35,242,0.09); }
+  .step-top { display: flex; align-items: center; justify-content: space-between; }
+  .step-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; }
+  .step-num { font-size: 13px; font-weight: 700; color: #9aa4ba; letter-spacing: 0.1em; }
+  .step h4 { margin: 24px 0 8px; font-size: 20px; color: var(--navy); letter-spacing: -0.02em; }
+  .step p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--body); }
+
+  .proof { background: var(--brand); color: #fff; border-radius: 28px; padding: 46px 52px; display: grid; grid-template-columns: 1.1fr 2fr; gap: 40px; align-items: center; position: relative; overflow: hidden; }
+  .proof::after { content: ""; position: absolute; right: -120px; bottom: -180px; width: 420px; height: 420px; border-radius: 50%; border: 60px solid rgba(255,255,255,0.07); }
+  .proof h2 { margin: 10px 0 12px; font-size: 34px; line-height: 1.12; letter-spacing: -0.03em; font-weight: 720; }
+  .proof .eyebrow { color: #c9d1ff; }
+  .proof p { margin: 0; color: #d7dcff; font-size: 16px; line-height: 1.6; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .stat { padding: 6px 24px; border-left: 1px solid rgba(255,255,255,0.18); }
+  .stat:first-child { border-left: 0; padding-left: 0; }
+  .stat strong { display: block; font-size: 40px; letter-spacing: -0.04em; line-height: 1; font-weight: 720; }
+  .stat span { display: block; margin-top: 10px; font-size: 14px; color: #d7dcff; line-height: 1.45; }
+  .stat-note { grid-column: 1 / -1; margin-top: 6px; font-size: 12.5px; color: #c9d1ff; opacity: 0.9; }
+
+  footer { background: var(--navy); color: #b9c4e2; padding: 42px 0; margin-top: 30px; }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; }
+  footer .brand strong { color: #fff; }
+  footer .brand small { color: #7f8db3; }
+  footer nav { display: flex; gap: 26px; font-size: 14px; }
+  footer nav a { color: #b9c4e2; text-decoration: none; }
+  footer p { margin: 0; font-size: 13px; color: #7f8db3; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">e</span>
+      <span><strong>ETAXFILER</strong><small>PAYROLL OPERATIONS</small></span>
+    </div>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#how" class="is-current">How it works</a>
+      <a href="#paths">Explore</a>
+      <a href="#proof">Demo numbers</a>
+      <a href="#">Help &amp; API docs</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn--ghost btn--sm" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg> Admin sign in</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="pill"><span class="dot"></span> Gateway connected · all systems operational</span>
+      <h1 class="hero-title">Payroll you can <em>check</em>, trust and submit in one calm workspace.</h1>
+      <p class="hero-lede">Upload a payroll file, catch rejected rows before they reach the gateway, and keep a clear receipt for every batch. Start with the synthetic demo, or sign in to the protected admin workspace.</p>
+      <div class="hero-ctas">
+        <a class="btn btn--primary" href="#paths">Explore the live demo <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+        <a class="btn btn--ghost" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-lock" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Admin sign in</a>
+      </div>
+      <div class="trust">
+        <div><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span> Read-only demo</div>
+        <div><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span> Email OTP sign-in</div>
+        <div><span class="tick"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span> Receipt per batch</div>
+      </div>
+    </div>
+
+    <div class="preview" id="preview">
+      <div class="preview-card">
+        <div class="greet">
+          <div>
+            <p class="eyebrow" style="font-size:12px">GOOD MORNING</p>
+            <h3>Your November payroll is almost ready</h3>
+            <small>Step <b id="stepLabel">2 of 3</b> · click a step to see what happens there</small>
+          </div>
+          <span class="badge badge--warn">3 to review</span>
+        </div>
+
+        <div class="step-tabs" role="tablist">
+          <button class="step-tab" role="tab" data-step="1" type="button"><span class="n">1</span>Upload</button>
+          <button class="step-tab is-active" role="tab" data-step="2" type="button"><span class="n">2</span>Review</button>
+          <button class="step-tab" role="tab" data-step="3" type="button"><span class="n">3</span>Submit</button>
+        </div>
+
+        <div class="panel" data-panel="1">
+          <div class="panel-title">November payroll.csv <span>186 rows read</span></div>
+          <div class="row-item"><span class="file-icon">CSV</span><div><strong>File checked</strong><small>Headers and row counts match the template</small></div><span class="badge badge--ok">Passed</span></div>
+          <div class="progress"><i style="width:33%"></i></div>
+          <div class="progress-labels"><span>Step 1 complete</span><span>33%</span></div>
+        </div>
+
+        <div class="panel is-active" data-panel="2">
+          <div class="panel-title">Exceptions to review <span>3 of 186 rows</span></div>
+          <div class="row-item"><span class="file-icon">!</span><div><strong>Missing tax code</strong><small>Row 42 · held back, clean rows stay saved</small></div><span class="badge badge--warn">Review</span></div>
+          <div class="row-item"><span class="file-icon">!</span><div><strong>Duplicate employee ID</strong><small>Row 97 · matches an existing record</small></div><span class="badge badge--warn">Review</span></div>
+          <div class="progress"><i style="width:66%"></i></div>
+          <div class="progress-labels"><span>Data review</span><span>Takes about 2 minutes</span></div>
+        </div>
+
+        <div class="panel" data-panel="3">
+          <div class="panel-title">Gateway submission <span>Starts after review</span></div>
+          <div class="row-item"><span class="file-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send" aria-hidden="true"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"></path><path d="M20.7 3.3 9.34 14.66"></path></svg></span><div><strong>183 rows ready</strong><small>Batches are sent in order with a receipt each</small></div><span class="badge badge--info">Ready</span></div>
+          <div class="progress"><i style="width:100%"></i></div>
+          <div class="progress-labels"><span>Ready to submit</span><span>100%</span></div>
+        </div>
+      </div>
+
+      <div class="receipt">
+        <small>GATEWAY RECEIPT · BATCH 1</small>
+        <strong>186 / 186 accepted</strong>
+        <p>Receipt saved to the audit trail.</p>
+        <div class="bar"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="paths">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">CHOOSE YOUR PATH</p>
+        <h2>Are you looking around, or running payroll today?</h2>
+      </div>
+      <p>Both paths use the same interface. The demo is read-only and synthetic, so you can explore without touching real employee data.</p>
+    </div>
+    <div class="paths">
+      <a class="path path--demo" href="#">
+        <span class="path-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg></span>
+        <h3>I want to explore</h3>
+        <p>Browse sample runs, search the synthetic history and preview a sanitized processing report.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Sample run history with search and filters</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Validation examples and gateway receipts</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> No sign-in required</li>
+        </ul>
+        <span class="path-cta">Open the demo workspace <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="arrow lucide lucide-arrow-right" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span>
+      </a>
+      <a class="path" href="#">
+        <span class="path-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+        <h3>I run payroll</h3>
+        <p>Sign in with your administrator account. Every sign-in is confirmed with a one-time code sent to your email.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Upload and validate payroll files</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Resolve exceptions before submission</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Full audit trail for every run</li>
+        </ul>
+        <span class="path-cta">Sign in to your workspace <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="arrow lucide lucide-arrow-right" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="how" style="padding-top:20px">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">HOW IT WORKS</p>
+        <h2>From upload to submission, one step at a time.</h2>
+      </div>
+      <p>Each stage tells you what is done, what needs attention and what happens next, so nothing is submitted by surprise.</p>
+    </div>
+    <div class="steps">
+      <article class="step">
+        <div class="step-top"><span class="step-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-upload" aria-hidden="true"><path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg></span><span class="step-num">STEP 01</span></div>
+        <h4>Upload your file</h4>
+        <p>Drop in a CSV. We check the headers and row count against the template before anything else happens.</p>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg></span><span class="step-num">STEP 02</span></div>
+        <h4>Review exceptions</h4>
+        <p>Rejected or conflicting rows are held back with a plain-language reason. Clean rows stay saved while you work.</p>
+      </article>
+      <article class="step">
+        <div class="step-top"><span class="step-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-check" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m9 15 2 2 4-4"></path></svg></span><span class="step-num">STEP 03</span></div>
+        <h4>Submit with a receipt</h4>
+        <p>Batches go to the payroll gateway in order. Every accepted or rejected batch gets a receipt for your audit trail.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="proof" style="padding-top:20px">
+  <div class="wrap">
+    <div class="proof">
+      <div>
+        <p class="eyebrow">FROM THE DEMO DATASET</p>
+        <h2>Numbers you can explore, all synthetic.</h2>
+        <p>Figures come from the isolated demo dataset. No real employee records are used or shown.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><strong>128</strong><span>sample runs in the demo</span></div>
+        <div class="stat"><strong>4,820</strong><span>rows processed across 24 files</span></div>
+        <div class="stat"><strong>97.8%</strong><span>gateway acceptance rate</span></div>
+        <div class="stat"><strong>0</strong><span>employee-level records exposed</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">e</span>
+      <span><strong>ETAXFILER</strong><small>PAYROLL OPERATIONS</small></span>
+    </div>
+    <nav>
+      <a href="#">Demo</a><a href="#">Admin sign in</a><a href="#">Help &amp; API docs</a><a href="#">Security</a>
+    </nav>
+    <p>© 2026 Etaxfiler · Demo data is synthetic</p>
+  </div>
+</footer>
+
+<script>
+  // Interactive step switcher for the product preview
+  const tabs = document.querySelectorAll('.step-tab');
+  const panels = document.querySelectorAll('.panel');
+  const label = document.getElementById('stepLabel');
+  function show(step) {
+    tabs.forEach(t => {
+      const on = t.dataset.step === step;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on);
+    });
+    panels.forEach(p => p.classList.toggle('is-active', p.dataset.panel === step));
+    label.textContent = step + ' of 3';
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.step)));
+</script>
+</body>
+</html>
