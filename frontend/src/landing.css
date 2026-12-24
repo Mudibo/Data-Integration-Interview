@@ -248,11 +248,14 @@
 }
 
 .landing-hero__grid {
+  --hero-pad-top: 60px;
+  --hero-bottom-gap: 72px;
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 48px;
   align-items: center;
-  padding-top: 44px;
+  padding-top: var(--hero-pad-top);
   padding-bottom: 72px;
 }
 
@@ -311,6 +314,95 @@
 .landing-hero__ctas .landing-btn {
   width: 100%;
 }
+
+/* Phones: the hero text fills the screen from the header down to the bottom
+ * edge. The copy sits at the top and the CTAs with their trust points sit at
+ * the bottom, so the trust list stays directly below Admin sign in. The header
+ * height comes from --landing-nav-h, set in LandingPage. */
+@media (max-width: 559px) {
+  .landing-hero__text {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 30px;
+    min-height: calc(100vh - var(--landing-nav-h, 108px) - var(--hero-pad-top) - var(--hero-bottom-gap));
+    min-height: calc(100svh - var(--landing-nav-h, 108px) - var(--hero-pad-top) - var(--hero-bottom-gap));
+  }
+
+  .landing-hero__ctas {
+    margin-top: auto;
+  }
+
+  .landing-hero__text > .landing-trust {
+    margin-top: 0;
+  }
+
+  /* `.landing h1` resets margins, so this selector needs the extra specificity
+   * to give the headline room above the lede and below the pill. */
+  .landing .landing-hero__title {
+    margin: 16px 0 14px;
+  }
+}
+
+/* Tall phones (Pro Max, Pixel XL class): larger headline and lede to fill the screen. */
+@media (max-width: 559px) and (min-height: 800px) {
+  .landing-hero__title {
+    font-size: 2.6rem;
+  }
+
+  .landing-hero__lede {
+    font-size: 18px;
+  }
+}
+
+/* Short phones (SE-size and smaller): tighter type and spacing so the copy
+ * and CTAs still fit above the bottom edge. */
+@media (max-width: 559px) and (max-height: 760px) {
+  .landing-hero__grid {
+    --hero-pad-top: 24px;
+    padding-top: var(--hero-pad-top);
+  }
+
+  .landing .landing-hero__title {
+    margin: 12px 0 10px;
+    font-size: 1.8rem;
+  }
+
+  .landing-hero__lede {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .landing-hero__ctas .landing-btn--lg {
+    min-height: 50px;
+  }
+}
+
+/* Very short phones (320x568 class): one more step down. */
+@media (max-width: 559px) and (max-height: 600px) {
+  .landing-hero__grid {
+    --hero-pad-top: 12px;
+    --hero-bottom-gap: 8px;
+  }
+
+  .landing-hero__text {
+    gap: 10px;
+  }
+
+  .landing .landing-hero__title {
+    margin: 6px 0 6px;
+  }
+
+  .landing-hero__ctas {
+    gap: 10px;
+  }
+
+  .landing-hero__lede {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+
 
 .landing-trust {
   display: flex;
