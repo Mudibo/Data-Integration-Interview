@@ -141,7 +141,7 @@ def _set_refresh_cookie(response: Response, token: str, policy: SecurityPolicy) 
         max_age=policy.jwt_refresh_lifetime_seconds,
         httponly=True,
         secure=True,
-        samesite="strict",
+        samesite="lax",
         path="/auth",
     )
 
@@ -469,7 +469,7 @@ def logout(
         path="/auth",
         secure=True,
         httponly=True,
-        samesite="strict",
+        samesite="lax",
     )
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
