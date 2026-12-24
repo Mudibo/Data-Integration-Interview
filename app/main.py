@@ -7,8 +7,9 @@ from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -105,6 +106,14 @@ def create_app(
         version="1.0.0",
         lifespan=lifespan,
     )
+
+    @application.middleware("http")
+    async def strip_trailing_slash(request: Request, call_next):
+        path = request.scope["path"]
+        if len(path) > 1 and path.endswith("/"):
+            request.scope["path"] = path.rstrip("/")
+        return await call_next(request)
+
     application.state.settings = active_settings
     application.state.demo_session_factory = active_demo_session_factory
     application.state.gateway_http_client = http_client
