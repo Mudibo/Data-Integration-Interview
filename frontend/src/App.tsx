@@ -51,7 +51,7 @@ function App() {
   const location = useBrowserLocation()
   const pathname = window.location.pathname
   const { user, loading: authLoading, restoreError, signOut } = useAuth()
-  const history = useRunHistory()
+  const history = useRunHistory(Boolean(user))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [uploadOpen, setUploadOpen] = useState(false)
