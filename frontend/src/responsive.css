@@ -655,8 +655,9 @@
     transform: none;
     box-shadow: none;
     transition:
-      width 180ms ease,
-      flex-basis 180ms ease;
+      width 340ms var(--sidebar-ease),
+      flex-basis 340ms var(--sidebar-ease),
+      padding 340ms var(--sidebar-ease);
   }
 
   .sidebar--collapsed {
@@ -664,6 +665,54 @@
     flex-basis: 78px;
     padding-right: 12px;
     padding-left: 12px;
+  }
+
+  /* Labels fold away (max-width + opacity) instead of snapping out of
+     layout, so the rail narrows as one continuous motion. */
+  .brand-copy,
+  .sidebar__section-label > span,
+  .sidebar__link-label,
+  .sidebar__help span,
+  .connection-card__copy {
+    overflow: hidden;
+    max-width: 220px;
+    opacity: 1;
+    transition:
+      max-width 340ms var(--sidebar-ease),
+      opacity 220ms ease;
+  }
+
+  .sidebar__link {
+    transition:
+      color 150ms ease,
+      background 150ms ease,
+      transform 150ms ease,
+      gap 340ms var(--sidebar-ease),
+      padding 340ms var(--sidebar-ease);
+  }
+
+  .sidebar--collapsed .sidebar__link-label,
+  .sidebar--collapsed .sidebar__help span,
+  .sidebar--collapsed .sidebar__section-label > span,
+  .sidebar--collapsed .brand-copy,
+  .sidebar--collapsed .connection-card__copy {
+    max-width: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sidebar__help {
+    transition:
+      gap 340ms var(--sidebar-ease),
+      background 150ms ease;
+  }
+
+  .sidebar--collapsed .sidebar__link {
+    gap: 0;
+  }
+
+  .sidebar--collapsed .sidebar__help {
+    gap: 0;
   }
 
   .sidebar--collapsed .sidebar__brand,
@@ -686,14 +735,6 @@
     flex-basis: 36px;
     width: 36px;
     height: 36px;
-  }
-
-  .sidebar--collapsed .brand-copy,
-  .sidebar--collapsed .sidebar__section-label > span,
-  .sidebar--collapsed .sidebar__link-label,
-  .sidebar--collapsed .sidebar__help span,
-  .sidebar--collapsed .connection-card__copy {
-    display: none;
   }
 
   .sidebar--collapsed .connection-card {

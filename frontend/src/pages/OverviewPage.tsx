@@ -5,6 +5,7 @@ import type { PaginatedRuns, RunSummary } from '../api/types'
 import MetricCard from '../components/MetricCard'
 import RunTable from '../components/RunTable'
 import VolumeChart from '../components/VolumeChart'
+import { useCountUp } from '../hooks/useCountUp'
 import { formatInteger } from '../utils/format'
 
 function getNeedsAttention(run: RunSummary) {
@@ -20,10 +21,6 @@ function getCompletionPercent(runs: RunSummary[]) {
   if (runs.length === 0) return 0
   const completed = runs.filter((run) => run.status === 'completed').length
   return Math.round((completed / runs.length) * 100)
-}
-
-function getCompletionRate(runs: RunSummary[]) {
-  return runs.length > 0 ? `${getCompletionPercent(runs)}%` : '—'
 }
 
 export default function OverviewPage({
@@ -47,6 +44,10 @@ export default function OverviewPage({
   const recentRunsLabel = `Latest ${runs.length} ${
     runs.length === 1 ? 'run' : 'runs'
   }`
+  // Count-up hooks must run before the early returns below.
+  const shownTotalRuns = useCountUp(data?.total || 0)
+  const shownRecords = useCountUp(loadedRecords)
+  const shownCompletion = useCountUp(getCompletionPercent(runs))
 
   if (loading && !data) {
     return (
@@ -142,18 +143,18 @@ export default function OverviewPage({
           <MetricCard
             compact
             label="Total runs"
-            value={formatInteger(data?.total || 0)}
+            value={formatInteger(shownTotalRuns)}
             helper="All history"
           />
           <MetricCard
             compact
             label="Records loaded"
-            value={formatInteger(loadedRecords)}
+            value={formatInteger(shownRecords)}
           />
           <MetricCard
             compact
             label="Completion"
-            value={getCompletionRate(runs)}
+            value={runs.length > 0 ? `${shownCompletion}%` : '—'}
           />
         </div>
       </section>

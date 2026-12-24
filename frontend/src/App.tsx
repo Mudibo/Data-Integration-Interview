@@ -43,6 +43,18 @@ function getConnectionState(loading: boolean, error: string, hasData: boolean) {
   return { label: 'API connected', detail: 'Payroll service is reachable', tone: 'success' }
 }
 
+/**
+ * Glides the page back to the start of the selected section. Visitors who have
+ * asked for reduced motion get an instant jump instead.
+ */
+function scrollWorkspaceToTop() {
+  if (typeof window.scrollTo !== 'function') return
+  const reduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+}
+
 function LoadingScreen({ label }: { label: string }) {
   return <main className="page-content"><div className="page-loading" role="status"><span className="spinner" />{label}</div></main>
 }
@@ -99,6 +111,7 @@ function App() {
   const openWorkspacePage = useCallback((page: string) => {
     navigate(`/admin/${page}`)
     setMobileSidebarOpen(false)
+    scrollWorkspaceToTop()
   }, [])
 
   function toggleSidebar() {
