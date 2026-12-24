@@ -99,8 +99,7 @@ export async function apiRequest<T>(
   const authenticated = options.authenticated !== false
   const canRefresh =
     authenticated &&
-    options.retryAfterRefresh !== false &&
-    accessToken !== null
+    options.retryAfterRefresh !== false
   let response = await fetchResponse(path, options, accessToken)
   if (response.status === 401 && canRefresh) {
     try {
